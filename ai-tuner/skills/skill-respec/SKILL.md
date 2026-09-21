@@ -24,7 +24,7 @@ description: 既存の Claude Code スキル（SKILL.md とその構成ファイ
 ## 2. 入出力
 
 **入力**: 対象スキルのディレクトリパス
-（例: `ai-tuner/skills/prompt-engineer/`、`dev-toolkit/skills/codebase-investigator/`）
+（例: `ai-tuner/skills/claude-prompting/`、`dev-toolkit/skills/codebase-investigator/`）
 
 **出力**: 再生成プロンプトを `.claude/respec-prompts/<plugin>__<skill>.md` に保存
 
@@ -231,7 +231,7 @@ Yes なら **実装選択肢**（ユーザー選択の対象）。No なら **�
 - `<skill>`: 対象スキルのディレクトリ名
 
 例:
-- `ai-tuner/skills/prompt-engineer/` → `ai-tuner__prompt-engineer.md`
+- `ai-tuner/skills/claude-prompting/` → `ai-tuner__claude-prompting.md`
 - `dev-toolkit/skills/codebase-investigator/` → `dev-toolkit__codebase-investigator.md`
 - `~/.claude/skills/my-skill/` → `unscoped__my-skill.md`
 
