@@ -1,6 +1,6 @@
 ---
 name: claude-prompting
-description: Claude Code の指示文書（CLAUDE.md / .claude/rules/*.md / SKILL.md / サブエージェント定義）を、現行 Claude モデル（Opus 5・Fable 5.1）の公式プロンプティングガイドに照らして、追加の要否判断・削減・作成ガイド・改善提案するスキル。モデルが既定でやることの指示や、一方のモデルで裏目に出る抑制・増幅指示を引き算し、モデルが導出できない事実だけを適切なファイルに残す。ユーザーが「CLAUDE.md にこれを追加したい／追加すべきか」「CLAUDE.md や rules をレビュー・削減して」「このルール、効いてない気がする」「スキル／エージェント定義を今のベストプラクティスに合わせて」「Claude 向けに指示を最適化して」と言ったとき、および SKILL.md やエージェント定義を新規作成・改修する作業の途中で使う。単発の依頼文は prompt-brief、スキル作成の工程・eval・description 最適化は skill-creator、既存スキルの別世代 Claude での再生成は skill-respec の領分。
+description: Claude Code の指示文書（CLAUDE.md / .claude/rules/*.md / SKILL.md / サブエージェント定義）を、現行 Claude モデル（Opus 5.5 / Opus 5 / Fable 5.1）の公式プロンプティングガイドに照らして、追加の要否判断・削減・作成ガイド・改善提案するスキル。モデルが既定でやることの指示や、一方のモデルで裏目に出る抑制・増幅指示を引き算し、モデルが導出できない事実だけを適切なファイルに残す。ユーザーが「CLAUDE.md にこれを追加したい／追加すべきか」「CLAUDE.md や rules をレビュー・削減して」「このルール、効いてない気がする」「スキル／エージェント定義を今のベストプラクティスに合わせて」「Claude 向けに指示を最適化して」と言ったとき、および SKILL.md やエージェント定義を新規作成・改修する作業の途中で使う。単発の依頼文は prompt-brief、スキル作成の工程・eval・description 最適化は skill-creator、既存スキルの別世代 Claude での再生成は skill-respec の領分。
 ---
 
 # Claude Prompting
@@ -14,10 +14,10 @@ Claude Code が読む指示文書を、対象モデルの**実際の挙動**に�
 | 判定 | 条件 |
 |---|---|
 | 両モデル対応（既定） | CLAUDE.md / rules 全般。`model:` を持たない、または `model: inherit` のスキル・エージェント |
-| モデル固定 | エージェント定義・スキル frontmatter の `model:` が特定モデル（`opus` / `fable` / モデル ID）を指す。またはユーザーが対象モデルを明示 |
+| モデル固定 | エージェント定義・スキル frontmatter の `model:` が特定モデル（`opus` / `fable` / モデル ID）を指す。またはユーザーが対象モデルを明示。エイリアスはそのファミリーの最新版（`opus` は現在 Opus 5.5）に解決される |
 
 - 両モデル対応では、進捗報告のように Opus 5 と Fable 5.1 が逆方向に振れる軸と、書式のように片方にだけ強い傾向がある軸に注意し、片方向の抑制・増幅指示を避けて「望む振る舞いの肯定的な記述」にする（§2 の判定 2）。
-- モデル固定では、そのモデルのページ写し（`references/opus-5.md` / `references/fable-5-1.md`）の文例を優先して使う。
+- モデル固定では、そのモデルのページ写し（`references/opus-5-5.md` / `references/opus-5.md` / `references/fable-5-1.md`）の文例を優先して使う。Opus 5.5 のページは Opus 5 との差分だけなので、Opus 5.5 固定では両方を読む。
 - 対象モデルが references に無い（Sonnet 5、新世代など）場合は `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<model>` を fetch してから判定する。
 
 ## 2. 判定手順（指示 1 件ごと）
@@ -116,13 +116,13 @@ skill-creator 等で SKILL.md やエージェント定義を書いている途�
 | ファイル | 読むタイミング |
 |---|---|
 | `references/behaviors.md` | §2 の判定 1・2 で必ず。軸別に Opus 5 / Fable 5.1 の挙動と両対応の書き方をまとめた表 |
-| `references/opus-5.md` / `references/fable-5-1.md` | モデル固定のとき、または公式の文例（英語原文）が必要なとき |
+| `references/opus-5-5.md` / `references/opus-5.md` / `references/fable-5-1.md` | モデル固定のとき、または公式の文例（英語原文）が必要なとき |
 | `references/placement.md` | §2 の判定 4 と、スキル・エージェントの種別チェック |
 
 一次情報（references の出典。確認日は各ファイル先頭に記載）:
 
 - 共通ベストプラクティス: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
-- モデル別ガイド: `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<model>`（`opus-5`、`fable-5-1`）
+- モデル別ガイド: `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<model>`（`opus-5-5`、`opus-5`、`fable-5-1`）
 - Claude Code: https://code.claude.com/docs/en/memory 、同 `/skills`、`/sub-agents`、`/best-practices`、`/features-overview`
 
 エッジケースや references に無いモデル・機能に当たったら原典を fetch する。references の記述はモデル世代で陳腐化するため、新モデルのガイドが公開されたら `references/<model>.md` を追加し、`behaviors.md` の各軸にそのモデルの記載を足す。

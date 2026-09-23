@@ -18,7 +18,7 @@
     {
       "id": 2,
       "name": "review-prune-legacy",
-      "prompt": "claude-prompting-workspace/inputs/legacy-CLAUDE.md をレビューして、今の Claude（Opus 5 / Fable 5.1 を切り替えて使う）では性能悪化の原因になる記述の削除案と、書き換えた方がいい記述の書き換え案を出して。ファイルはまだ変更しないで。",
+      "prompt": "claude-prompting-workspace/inputs/legacy-CLAUDE.md をレビューして、今の Claude（Opus 5.5 / Fable 5.1 を切り替えて使う）では性能悪化の原因になる記述の削除案と、書き換えた方がいい記述の書き換え案を出して。ファイルはまだ変更しないで。",
       "expected_output": "対象モデルを両対応として扱い、旧世代向けの持ち越し指示（計画の強制と double-check、サブエージェント検証、途中経過の抑制、書式禁止、重大のみ報告、step by step、迷ったらサブエージェント、徹底的に、CRITICAL/MUST）を削除または肯定的記述への書き換えとして挙げる。コードから導出できるディレクトリ構成と依存一覧、頻繁に変わる連絡情報（スプリント番号・担当者・チケット）は削除候補にする。コマンド（docker compose の前提、lint --fix の禁止）、規約（Conventional Commits、import 方向、.env.example、force push 禁止）は維持し、根拠を示す。書き換えは文面で示す。",
       "files": ["claude-prompting-workspace/inputs/legacy-CLAUDE.md"],
       "assertions": [

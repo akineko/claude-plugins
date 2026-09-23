@@ -1,11 +1,12 @@
-# 現行 Claude の挙動マトリクス（Opus 5 / Fable 5.1）
+# 現行 Claude の挙動マトリクス（Opus 5.5 / Opus 5 / Fable 5.1）
 
 用途: SKILL.md §2 の判定 1（既定挙動か）・判定 2（裏目に出るか）の根拠。軸ごとに、各モデルの公式記載、両モデル対応の書き方、削除対象の持ち越し指示を示す。
 
-- 出典の略号: **O5** = Prompting Claude Opus 5、**F51** = Prompting Claude Fable 5.1、**BP** = Prompting best practices（共通）。URL は末尾。確認日: 2026-09-22。
+- 出典の略号: **O55** = Prompting Claude Opus 5.5、**O5** = Prompting Claude Opus 5、**F51** = Prompting Claude Fable 5.1、**BP** = Prompting best practices（共通）。URL は末尾。確認日: 2026-09-22（O55 は 2026-09-23）。
+- O55 は Opus 5 との差分だけを書き、「Opus 5 のパターンは引き続き妥当な出発点」としている。**Opus 5.5 の記載が無い軸は Opus 5 の記載を適用する。**
 - 「記載なし」は、そのモデルの公式ページに該当の記述が無いことを意味し、挙動が無いことは意味しない。
 - BP で旧モデル名（Opus 4.5 / 4.6）付きで測定された項目は「旧モデルで測定」と注記した。BP 冒頭の方針どおり、特定モデルで測定された技法は他モデルでは自分の eval で再確認する前提。
-- 文例の原文（英語）は `opus-5.md` / `fable-5-1.md` にある。
+- 文例の原文（英語）は `opus-5-5.md` / `opus-5.md` / `fable-5-1.md` にある。
 
 ## 目次（軸と両対応の要点）
 
@@ -33,6 +34,7 @@
 | T ロール定義 | 1〜2 文 |
 | U 例の使い方 | 3〜5 個、形式を統一 |
 | V 行動か提案か | プロジェクトの運用に合わせて 1 文（残す情報） |
+| W フロントエンドの既定スタイル | 「汎用的にしない」ではなく避ける具体パターンを名指し |
 
 ## A. 自己検証・再確認
 
@@ -50,6 +52,7 @@
 ## C. 進捗報告（ナレーション）
 
 - **Opus 5**: 多い。これから何をするかを逐一宣言し、agentic セッションの 1 メッセージが長い。ケイデンスと形を記述して抑える（開始前に 1 文、途中は重要な発見・方向転換のみ、完了時は結論から）。増やす・変える場合も同じレバーで、肯定的な例を示す方が「〜するな」より効く（O5 User-facing progress updates）。
+- **Opus 5.5**: ツール呼び出しの間に短い進捗（見つけたこと、次にすること）を書き、完了時の報告も平明。頻度や形の指示（最初のツール呼び出し前に 1 行、最後に短い recap）にはよく応じる。API では progress-update の `thinking` ブロックとして返り、長い沈黙が続く場合はハーネス側のリマインダーで対処する（O55 User-facing progress updates）。
 - **Fable 5.1**: 少ない。長いツール呼び出しの間に沈黙し、最後のメッセージが最後のステップしか扱わないことがある。高 effort・長いツール連鎖ほど顕著。まず「結果は最後にまとめて」のような抑制指示を削除し、それでも足りなければ、いつ・何を書いてほしいかを 1 文で足す（F51 Ask for user-facing progress updates、BP Communication style）。
 - **両対応**: 逆方向に振れる軸。「減らせ」「増やせ」ではなく、望むケイデンスと内容を肯定的に書く。両ページの文例はほぼ同形（開始時に 1 文、途中は重要時のみ、完了時は結論から）で、そのまま両対応の文面になる。
 - **削除対象**: 「hold all findings for the final response」「途中経過は書かない」「作業中は黙って進める」
@@ -57,6 +60,7 @@
 ## D. 応答の長さと文の密度
 
 - **Opus 5**: ユーザー向け応答が従来より長い。effort は思考量の制御で、下げても可視応答は縮まない。簡潔さを明示する（主答に紙幅を使い、免責は短く、求められない限り高レベルの要約）。長いシステムプロンプトでは末尾に短いリマインダー（O5 Response length and verbosity）。
+- **Opus 5.5**: 応答長の指示に関する記載なし。同じタスクをより少ないトークンで終え、変更を平明に説明する傾向とあるが、O5 の記載を出発点にする（O55 Capabilities）。
 - **Fable 5.1**: 文が長く段落が少ない「密な」文になることがある。「mannered prose」（比喩や気取った言い回しで直接的な記述を置き換える文体）をアンチパターンとして定義した文、または短く "Please remove all mannered prose." が効く。ユーザーメッセージ推奨、システムプロンプトでも可（F51 Writing density）。
 - **両対応**: 簡潔さの指示（O5 の文例）は Fable 5.1 にも害がなく、両対応の既定として入れてよい。密度の問題を観測したら mannered prose の定義文を足す。
 
@@ -82,8 +86,9 @@
 ## H. タスクの完遂と確認の求め方
 
 - **Opus 5**: 完全な仕様を最初に渡して任せると最も良く働く。スタブや placeholder を残さず完了する（O5 Capability improvements）。
+- **Opus 5.5**: 複数パートの長いタスクで、進捗報告のテキストでターンを終えることがある（次の一手を宣言した要約で止まる、続行の許可を求める、ブロックしていない決定事項を列挙して止まる、区切りが良いので報告する、の 4 型）。無人運用では、避けたい早期停止の型と、止まってよい場合（ユーザーの入力なしに何も進まない、保護された対象）を名指しした文でよく減る。状態メモは次のツール呼び出しと同じメッセージに書かせる。人が居る運用には入れない（O55 Unattended agentic runs）。
 - **Fable 5.1**: 長いタスクを方法論の指示なしにこなせる一方、非同期の複雑な作業では、次にやることを述べて終わる（"Next, I'll …"）、依頼済みのステップの許可を求めて止まる（"Shall I apply this?"）ことがある。自律運転ブロック（「ユーザーはリアルタイムで見ていない」から始まる文例。冒頭文が効果の大半を担い、そのまま使う）と「依頼がスコープ」ブロックの 2 つで軽減する。副作用として、曖昧な依頼で質問しにくくなる（F51 Finish the whole task）。
-- **両対応**: 自律運転ブロックは**非対話の運用**（ヘッドレス実行、自律エージェント定義）にだけ入れる。ペアプログラミング前提の CLAUDE.md には入れず、必要なら「確認を求めてほしい操作」の側を書く（R）。
+- **両対応**: 自律運転ブロックは**非対話の運用**（ヘッドレス実行、自律エージェント定義）にだけ入れる。F51 と O55 の文例は文言が違うが、どちらも「避けたい停止の型」と「止まってよい場合」を名指しする同じ構造なので、無人運用の文書にはどちらか一方を使い、危険・不可逆操作の確認は残す。ペアプログラミング前提の CLAUDE.md には入れず、必要なら「確認を求めてほしい操作」の側を書く（R）。
 
 ## I. サブエージェントへの委譲
 
@@ -105,14 +110,16 @@
 ## L. 調査・検索の起動
 
 - **共通**: 現行モデルは幻覚が少なく、コードに基づいて答える。強めたいときは「開いていないコードについて推測しない。参照されたファイルは読んでから答える」（BP Minimizing hallucinations in agentic coding）。
+- **Opus 5.5**: すぐ作業に入る傾向があり、複数アプリ横断で指定の緩いタスクでは、行動前に明示されていない関連ソースも一通り開くよう 1 文書くと正答が増える（ツール呼び出しはやや増える）。見つけたものに基づいて行動させる指示なので、検索対象に信頼できない内容を混ぜない（O55 Explore context in multi-app workflows）。
 - **Fable 5.1**: low effort では検索・取得ツールを呼ばず記憶で答えやすい。effort を上げるか、「認識している名前でも現状は別。特に変化の速い領域（AI モデル・開発ツール）ではユーザーの書いた名前のまま検索してから答える」の文を入れる（F51 Search triggering at low effort）。
-- **両対応**: 調査・リサーチ用途の文書にだけ入れる。コーディング用途の CLAUDE.md には不要。
+- **両対応**: 調査・リサーチ用途と、複数ソースにまたがる自動化の文書にだけ入れる。コーディング用途の CLAUDE.md には不要。
 
 ## M. 思考（thinking / CoT）
 
 - **Opus 5**: thinking は既定でオン。無効化は effort high 以下でのみ可能で、無効時はツール呼び出しがテキストに漏れる、内部 XML タグが出る、の 2 つのアーティファクトが出うる。「考えるな／推論するな」の指示はタグ漏れを増やすので削除する。公式の第一推奨は無効化せず低 effort で制御（O5 Running with thinking disabled）。
+- **Opus 5.5**: thinking は常時オンで無効化不可（BP Leverage thinking）。「答える前に慎重に考えよ」型の指示はチャットでは初動を遅らせるだけで、削除しても品質は落ちなかった。応答本文に推論を書き出させる指示（thinking の代用として書かれた CoT）は `reasoning_extraction` の拒否カテゴリで拒否されうるので削除する。多ターンのチャットで前の回答を再検討して遅くなるなら「答えたことは確定として扱う」の 2 文（自分から前の誤りを指摘しにくくなる副作用。分析や agentic 作業には入れない）（O55 Thinking instructions in chat / Prompts written for thinking disabled / Safeguard refusals）。
 - **Fable 5.1**: thinking は常時オンで adaptive のみ（BP Leverage thinking）。
-- **両対応**: 「step by step で考えて」「まず計画を書き出して」型の CoT 指示は書かない（thinking と二重になる）。「考えるな」も書かない。書くなら「徹底的に考えて」のような一般的な指示か、few-shot 例の中の `<thinking>`（BP: 手書きの手順より一般的な指示の方が良い推論を生む）。thinking が頻繁すぎると感じたら「思考は多段推論が必要な問題にだけ。迷ったら直接答える」で頻度を調整できる。
+- **両対応**: 「step by step で考えて」「まず計画を書き出して」型の CoT 指示は書かない（thinking と二重になり、Opus 5.5 では推論の書き出し指示が拒否の対象にもなる）。「考えるな」も書かない。書くなら「徹底的に考えて」のような一般的な指示か、few-shot 例の中の `<thinking>`（BP: 手書きの手順より一般的な指示の方が良い推論を生む）。thinking が頻繁すぎると感じたら「思考は多段推論が必要な問題にだけ。迷ったら直接答える」で頻度を調整できる。
 
 ## N. 語気・強調語
 
@@ -122,6 +129,7 @@
 ## O. 抑制指示の字義通り解釈（レビュー・報告系）
 
 - **Opus 5**: レビューで「high-severity のみ報告」「保守的に」と書くと字義通りに従って報告自体が減る。全部報告させて別パスで絞る構成が公式推奨（O5 Capability improvements: Code review）。
+- **Opus 5.5**: レビューの検出が増え誤警報が減ったとされるが、「重大のみ」指示の扱いに関する記載は無く、O5 の記載を適用する（O55 Capabilities）。
 - **Fable 5.1**: 記載なし。ただしスコープ抑制（G）も字義通りに強く効く世代で、同じ扱いが安全。
 - **両対応**: レビュー・監査・指摘系の文書では「全部報告して、取捨は別工程」にする。「迷ったら挙げる側に倒す」を対にすると、抑制指示の効きすぎを相殺できる。
 
@@ -161,18 +169,27 @@
 - **共通**: 現行モデルは指示に精密に従うため、「変更を提案してくれる？」と書くと提案だけで実装しないことがある。行動させたいなら「〜を変更して」と明示する。既定で実装させたいなら `<default_to_action>`、慎重にさせたいなら `<do_not_act_before_instructions>` の文例（BP Tool usage）。
 - **両対応**: プロジェクトの運用に合わせ、「曖昧なときは実装せず提案する」か「実装まで進める」かを 1 文書く（残す情報）。書かないと Claude が都度推測する。
 
+## W. フロントエンドの既定スタイル
+
+- **Opus 5.5**: デザイン指示なしのフロントエンド作業では数種の既定スタイルに落ち、「AI っぽい見た目を避けろ」のような一般的な指示は既定を別の既定に置き換えるだけ。避けたい具体パターン（クリーム色の背景、見出しのイタリック強調、01/02/03 の番号ラベル、monospace ラベル、pill 型ボタンなど）を名指しすると効く。最初の結果で使われたスタイルを見てリストを伸ばす（O55 Frontend design defaults）。
+- **Fable 5.1**: 記載なし。共通ガイドの `<frontend_aesthetics>` ブロックは旧モデルで測定（BP Frontend design）。
+- **両対応**: フロントエンドを扱うプロジェクトの CLAUDE.md には、「汎用的にしない」ではなく、避ける具体パターンと好むデザイン方針（フォント・配色・余白）を書く。抽象的な禁止が効かない点で F・N と同根。
+
 ## スコープ外（API・ハーネス層。指示文書では扱わない）
 
 出典を読んだときに「なぜ無いのか」と迷わないための一覧。いずれもプロンプト文ではなく API パラメータやハーネス実装で扱う。
 
-- effort の選択と eval によるスイープ（O5、F51 Consider all effort levels）
+- effort の選択と eval によるスイープ。Opus 5.5 の既定は `medium`（Opus 5 は `high`）で、思考量の制御は指示より effort（O5、F51 Consider all effort levels、O55 Calibrate effort）
+- 無人ループの継続制御（テキストのみで終わったターンを完了と見なさず、未完了項目を名指しした user メッセージで 2〜3 回まで続行させる）（O55 Unattended agentic runs）
+- マルチエージェントの時間シグナル（経過時間と時間予算をハーネスがメッセージ末尾に付ける）（O55 Time signals）
+- 貼り付けテキストのマーキング（`<pasted_content id=...>` タグとシステムプロンプトの注記。ハーネス側の実装で、Claude Code は実装済みと観測）（O55 Mark pasted text）
 - 会話履歴の append-only と thinking block の束縛（F51 Keep the conversation history append-only）
 - ターン限定システムメッセージ、mid-conversation system messages（F51）
 - クライアント側 compaction の要約指示（F51 Tell the model what to preserve in compaction summaries）
 - xhigh / max での長い成果物と `max_tokens`（F51 Leave room for long outputs）
 - リードエージェントの非同期継続（F51 Let the lead agent keep working）
-- vision のクロップツール（F51、BP）
-- セーフガード誤検知の低減（F51。「コンパイルできるか」ではなく「バグはあるか」と聞く、マイナー言語の文脈提供、tool 出力の base64 除去。依頼文とツール設計側の工夫）
+- vision のクロップツール（F51、BP、O55 Tools for complex visual inputs）
+- セーフガード誤検知の低減（F51。「コンパイルできるか」ではなく「バグはあるか」と聞く、マイナー言語の文脈提供、tool 出力の base64 除去。依頼文とツール設計側の工夫）。Opus 5.5 の拒否分類（生物学・サイバーセキュリティ・推論抽出）は O55 Safeguard refusals。推論抽出だけは M で指示文書側にも影響
 - thinking の表示設定（F51。進捗更新は `thinking.display` の設定で届く）
 - prefill の廃止と移行（BP Migrating away from prefilled responses）
 - 長文コンテキストの配置と引用抽出（BP Long context prompting）
@@ -181,6 +198,7 @@
 
 ## 出典 URL
 
+- O55: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5
 - O5: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
 - F51: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1
 - BP: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
