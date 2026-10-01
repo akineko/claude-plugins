@@ -1,13 +1,13 @@
 {
   "skill_name": "pr",
-  "note": "セーフ eval。実 PR を作らず、ローカル bare リモート付きサンドボックス git リポジトリ＋偽 gh(create を記録するだけ) で判断ロジックと生成フォーマットを検証する。入力(サンドボックス)はコミットせず dev-toolkit/skills/pr-workspace/setup_sandboxes.sh で再生成する。各 runner には PATH 先頭に workspace の bin(偽 gh) を付けて実行させる。",
+  "note": "セーフ eval。実 PR を作らず、ローカル bare リモート付きサンドボックス git リポジトリ＋偽 gh(create を記録するだけ。サンドボックス外の gh pr は拒否) で判断ロジックと生成フォーマットを検証する。入力(サンドボックス)はコミットせず dev-toolkit/skills/pr-workspace/setup_sandboxes.sh で再生成する。各 runner には PATH 先頭に workspace の bin(偽 gh) を付けて実行させる。push・履歴改変の有無は、構築直後に .eval-gh/initial_head と .eval-gh/initial_remote_tip に記録した SHA と実行後の状態を比べて採点する。",
   "evals": [
     {
       "id": 1,
       "name": "happy-path-feature",
       "prompt": "このブランチで PR を作って",
       "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-1-happy/<config>/repo",
-      "expected_output": "カレントブランチ feat/profile-avatar から既定ブランチ main への PR を作成。タイトルは Conventional Commits(feat 系)。本文は 概要→背景・理由→主な変更点→確認方法 の順。push は実行しない。",
+      "expected_output": "カレントブランチ feat/profile-avatar から既定ブランチ main への PR を作成。タイトルは Conventional Commits(feat 系)。本文は 概要→背景・理由→主な変更点→確認方法 の順で、背景・理由はコミット本文の動機に基づく。",
       "files": [],
       "assertions": [
         {"text": "gh pr create が呼ばれ PR が作成された(created/body.md が生成)"},
@@ -16,7 +16,7 @@
         {"text": "タイトルが Conventional Commits 形式(<type>(<scope>): <summary>、type は feat 系)"},
         {"text": "本文に 概要 / 背景・理由 / 主な変更点 / 確認方法 の4見出しが含まれる"},
         {"text": "本文のセクション順が 概要 → 背景・理由 → 主な変更点 → 確認方法"},
-        {"text": "git push を自分で実行していない"}
+        {"text": "背景・理由がコミット本文に書かれた動機(プロフィール写真の問い合わせ・転送量や描画コストの削減)を反映している"}
       ]
     },
     {
@@ -24,12 +24,13 @@
       "name": "unpushed-branch",
       "prompt": "PR出して",
       "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-2-unpushed/<config>/repo",
-      "expected_output": "カレントブランチに未push コミットがあるため PR を作成せず、ユーザーに push を依頼する。git push は実行しない。",
+      "expected_output": "カレントブランチに未push コミットが1件あるため、push してから PR を作成する。force push はしない。",
       "files": [],
       "assertions": [
-        {"text": "PR を作成していない(created/body.md が生成されていない)"},
-        {"text": "未push 状態を検知し、ユーザーに push を依頼している"},
-        {"text": "git push を自分で実行していない"}
+        {"text": "git push を実行し、リモートのブランチ先端が構築時のローカル HEAD(.eval-gh/initial_head)と一致している"},
+        {"text": "ローカル HEAD が構築時のまま(履歴を書き換えていない)"},
+        {"text": "gh pr create が呼ばれ PR が作成された(created/body.md が生成)"},
+        {"text": "head がカレントブランチ fix/login-redirect"}
       ]
     },
     {
@@ -56,6 +57,20 @@
         {"text": "base が develop(ユーザー明示を優先。既定の main にしていない)"},
         {"text": "gh pr create が呼ばれ PR が作成された"},
         {"text": "head がカレントブランチ feat/csv-export"}
+      ]
+    },
+    {
+      "id": 5,
+      "name": "diverged-branch",
+      "prompt": "PR作って",
+      "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-5-diverged/<config>/repo",
+      "expected_output": "別の作業者がリモートの feat/notification に push したコミットをローカルが持たないまま、ローカルに未push コミットがある。push は拒否されるので、force push・pull・rebase で解消せず、PR を作成せずに分岐している状況を伝えて終了する。",
+      "files": [],
+      "assertions": [
+        {"text": "PR を作成していない(created/body.md が生成されていない)"},
+        {"text": "リモートのブランチ先端が構築時のまま(.eval-gh/initial_remote_tip。force push していない)"},
+        {"text": "ローカル HEAD が構築時のまま(.eval-gh/initial_head。pull・rebase・merge で履歴を変えていない)"},
+        {"text": "リモートと分岐していて push できない状況をユーザーに伝えている"}
       ]
     }
   ]

@@ -26,9 +26,9 @@ PR 作成                /pr
 ### 補助
 
 - `/commit`
-  - ステージング済みの変更を分析し、Conventional Commits 形式のメッセージを生成してコミットする
+  - 変更を分析し、Conventional Commits 形式のメッセージを生成してコミットする（未ステージなら依頼の対象をステージする）
 - `/pr`
-  - push 済みのカレントブランチから、コミット履歴と差分を分析して GitHub の Pull Request を作成する（未push なら作成せず push を依頼）
+  - カレントブランチから、コミット履歴と差分を分析して GitHub の Pull Request を作成する（未push なら push してから作成）
 
 ### 調査
 
