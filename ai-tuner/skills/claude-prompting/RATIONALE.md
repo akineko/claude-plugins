@@ -6,7 +6,7 @@
 
 - **動機**（ユーザー依頼 2026-09-21）: 現行 Claude（Fable 5.1 / Opus 5）に CLAUDE.md やスキル定義の作成・改善を頼むと、モデル自身が自分向けのベストプラクティスを知らず、汎用のプロンプト技法を当てはめて過剰な説明や細かい行動制御を書いてしまう。公式のモデル別ガイドの知識をスキルとして与え、Claude 特化で使う。新モデルのガイドが公開されたら都度更新する。
 - **出典**: 公式の Prompting Claude Fable 5.1 / Prompting Claude Opus 5（ユーザー指定の 2 ページ）、両ページが共通技法を委ねる Prompting best practices、置き場所の根拠として Claude Code 公式（memory / skills / sub-agents / best-practices / features-overview）。
-- **位置づけ**: 同プラグインの prompt-engineer（汎用 8 原則＋ファイル種別ガイド＋他社・学術知見。2026-08 に Opus 5 追随済み）を置き換える。兄弟は prompt-brief（一回性の依頼文）と skill-respec（再生成プロンプト）。外部の skill-creator（作成工程・eval・description 最適化）とは「指示内容のモデル適合」だけを担う形で棲み分ける。
+- **位置づけ**: 同プラグインの prompt-engineer（汎用 8 原則＋ファイル種別ガイド＋他社・学術知見。2026-08 に Opus 5 追随済み）を置き換える。兄弟は prompt-brief（一回性の依頼文）と skill-lean（最小構成への作り直しと eval での確認）。外部の skill-creator（作成工程・eval・description 最適化）とは「指示内容のモデル適合」だけを担う形で棲み分ける。
   prompt-engineer の RATIONALE で未確認だった「Opus 5 の知見が Fable にも当てはまるか」は、公式ページで軸ごとに異なり逆方向もあると確認できたため、軸別に両モデルを併記する形（`behaviors.md`）で解消した。
 - **ユーザーの運用**（補足 2026-09-22）: Opus を常用し、難易度の高い問題で Fable に切り替える。CLAUDE.md / rules は常に両モデルが読む。スキル・エージェントも大半は起動時のモデルを引き継ぐ。特定モデル固定のスキル・エージェントを作ることもある。
 
@@ -79,3 +79,4 @@
 
 - 2026-09-22: 初版。prompt-engineer を置き換え（Fable 5.1 / Opus 5 の公式ガイドを土台に、引き算の判定手順と両モデル対応を中核に再設計）。
 - 2026-09-23: Opus 5.5 の公式ガイド（差分ページ）を追加。`opus-5-5.md` を新設し、behaviors.md の C・D・H・L・M・O に Opus 5.5 行、W（フロントエンドの既定スタイル）を追加。記載の無い軸は Opus 5 を適用する方針を冒頭に明記。他 3 ページの再取得で内容変更が無いことを確認。
+- 2026-10-04: 兄弟スキルの skill-respec を削除し、skill-lean を追加した（description の棲み分け文を更新）。

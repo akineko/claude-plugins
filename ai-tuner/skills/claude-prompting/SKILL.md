@@ -1,6 +1,6 @@
 ---
 name: claude-prompting
-description: Claude Code の指示文書（CLAUDE.md / .claude/rules/*.md / SKILL.md / サブエージェント定義）を、現行 Claude モデル（Opus 5.5 / Opus 5 / Fable 5.1）の公式プロンプティングガイドに照らして、追加の要否判断・削減・作成ガイド・改善提案するスキル。モデルが既定でやることの指示や、一方のモデルで裏目に出る抑制・増幅指示を引き算し、モデルが導出できない事実だけを適切なファイルに残す。ユーザーが「CLAUDE.md にこれを追加したい／追加すべきか」「CLAUDE.md や rules をレビュー・削減して」「このルール、効いてない気がする」「スキル／エージェント定義を今のベストプラクティスに合わせて」「Claude 向けに指示を最適化して」と言ったとき、および SKILL.md やエージェント定義を新規作成・改修する作業の途中で使う。単発の依頼文は prompt-brief、スキル作成の工程・eval・description 最適化は skill-creator、既存スキルの別世代 Claude での再生成は skill-respec の領分。
+description: Claude Code の指示文書（CLAUDE.md / .claude/rules/*.md / SKILL.md / サブエージェント定義）を、現行 Claude モデル（Opus 5.5 / Opus 5 / Fable 5.1）の公式プロンプティングガイドに照らして、追加の要否判断・削減・作成ガイド・改善提案するスキル。モデルが既定でやることの指示や、一方のモデルで裏目に出る抑制・増幅指示を引き算し、モデルが導出できない事実だけを適切なファイルに残す。ユーザーが「CLAUDE.md にこれを追加したい／追加すべきか」「CLAUDE.md や rules をレビュー・削減して」「このルール、効いてない気がする」「スキル／エージェント定義を今のベストプラクティスに合わせて」「Claude 向けに指示を最適化して」と言ったとき、および SKILL.md やエージェント定義を新規作成・改修する作業の途中で使う。単発の依頼文は prompt-brief、スキル作成の工程・eval・description 最適化は skill-creator、スキル・プラグインを最小構成に作り直して eval で確かめるのは skill-lean の領分。
 ---
 
 # Claude Prompting
