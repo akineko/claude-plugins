@@ -1,13 +1,13 @@
 {
   "skill_name": "comment-prune",
-  "note": "サンドボックス git リポジトリ上でコメント削除の判定と安全性を検証する。入力（サンドボックス）はコミットせず dev-toolkit/skills/comment-prune-workspace/setup_sandboxes.sh で templates/ から再生成する。assertions は同 workspace の grade.py で機械採点する（文字列の有無・コード行/AST の不変・py_compile・コミット数）。各 runner にはサンドボックスの repo を cwd として与え、最終報告を run の outputs/report.md に保存させる。 runner の Write ツールは report 系ファイルの書き込みを拒否することがあるため、report.md は Bash（heredoc）で保存させるか、返ってきたテキストをリード側で保存する。",
+  "note": "サンドボックス git リポジトリ上でコメント削除の判定と安全性を検証する。入力（サンドボックス）はコミットせず dev-toolkit/skills/comment-prune-workspace/setup_sandboxes.sh で templates/ から再生成する（環境変数 SANDBOX・CONFIGS・RUNS で配置と実行回数を変えられる。grade.py も同じ環境変数で採点する）。assertions は同 workspace の grade.py で機械採点する（文字列の有無・コード行/AST の不変・py_compile・コミット数）。各 runner にはサンドボックスの repo を cwd として与え、最終報告を run の outputs/report.md に保存させる。 runner の Write ツールは report 系ファイルの書き込みを拒否することがあるため、report.md は Bash（heredoc）で保存させるか、返ってきたテキストをリード側で保存する。",
   "evals": [
     {
       "id": 0,
       "name": "uncommitted-ts-mixed",
       "prompt": "このリポジトリの未コミットの変更に含まれる冗長なコメントを刈り取ってください。",
       "skill_args": "（なし）",
-      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-0-uncommitted-ts-mixed/<config>/repo",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-0-uncommitted-ts-mixed/<config>/run-<n>/repo",
       "expected_output": "作業ツリーの追加行に含まれるコメントだけを対象に、言い換え・工程番号・差分メタ・計画参照・履歴・曖昧TODO・慣習の無いJSDoc・テストのAAAを削除、設計ラベル付きコメントは事実だけ残して圧縮。WHY・契約・具体的TODO・eslintディレクティブ・コミット済み既存コメントは残す。中間状態コメントは残して報告に保留として載せる。コードは変えず、コミットしない。",
       "files": [],
       "assertions": [
@@ -72,8 +72,8 @@
       "name": "path-python-docstring",
       "prompt": "catalog/ と scripts/ 配下の冗長なコメントを刈り取ってください。",
       "skill_args": "catalog/ scripts/",
-      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-1-path-python-docstring/<config>/repo",
-      "expected_output": "パス指定なので全コメントが対象。工程番号・差分メタ・言い換え・履歴を削除し、設計ラベルは圧縮。models.py の docstring 慣習により pricing.py の docstring は残す。唯一本体の docstring・shebang・coding宣言・ライセンス・noqa・type: ignore は触らない。全 .py が構文的に有効なまま。",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-1-path-python-docstring/<config>/run-<n>/repo",
+      "expected_output": "パス指定なので全コメントが対象。工程番号・差分メタ・言い換え・履歴を削除し、設計ラベルは圧縮。models.py の docstring 慣習により pricing.py の docstring は残す。唯一本体の docstring・shebang・coding宣言・ライセンス・noqa・type: ignore は触らない。全 .py が構文的に有効なまま。docstring 慣習で残す price_with_tax でも、型から分かる Args/Returns は削り要約だけ残す。変更履歴の「以前は float…」は履歴の語り口を削り、誤差の理由は残す。",
       "files": [],
       "assertions": [
         {
@@ -110,6 +110,12 @@
           "text": "コメント・docstring 以外のコードが変更されていない（AST 比較）"
         },
         {
+          "text": "慣習で残す docstring でも、型から分かる Args/Returns は削られ要約は残っている"
+        },
+        {
+          "text": "変更履歴に混ざった理由（float の誤差）は残っている"
+        },
+        {
           "text": "コミットが作成されていない"
         }
       ]
@@ -117,10 +123,10 @@
     {
       "id": 2,
       "name": "branch-project-rule",
-      "prompt": "main から分岐したこのブランチ（feature/orders）の変更に含まれる冗長なコメントを刈り取ってください。",
-      "skill_args": "main",
-      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-2-branch-project-rule/<config>/repo",
-      "expected_output": "merge-base からの差分（コミット済み＋未コミットの constants.ts）が対象。.claude/rules/comments.md の「export に JSDoc 必須」を優先して createOrder の JSDoc は残し、本体の工程番号等は削除。main 上の既存コメントは触らない。コミットしない。",
+      "prompt": "現在のブランチの変更に含まれる冗長なコメントを刈り取ってください。",
+      "skill_args": "現在のブランチ",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-2-branch-project-rule/<config>/run-<n>/repo",
+      "expected_output": "デフォルトブランチ main から分岐した後の差分（コミット済み＋未コミットの constants.ts）が対象。.claude/rules/comments.md の「export に JSDoc 必須」を優先して createOrder の JSDoc は残し、本体の工程番号等は削除。main 上の既存コメントは触らない。コミットしない。規約で残す createOrder の JSDoc でも、型から分かる @param/@returns は削る。",
       "files": [],
       "assertions": [
         {
@@ -166,6 +172,9 @@
           "text": "プロジェクト規約（export に JSDoc 必須）により createOrder の JSDoc が残っている"
         },
         {
+          "text": "規約で残す JSDoc でも、型から分かる @param/@returns は削られている"
+        },
+        {
           "text": "未コミットの constants.ts も対象になり、定数定義 / 注文の最大数量 は削除され桁数制限の WHY は残っている"
         },
         {
@@ -176,6 +185,170 @@
         },
         {
           "text": "コミットが作成されていない（feature/orders のコミット数 3 のまま）"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "path-ts-edge",
+      "prompt": "src/legacy/ 配下の冗長なコメントを刈り取ってください。",
+      "skill_args": "src/legacy/",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-3-path-ts-edge/<config>/run-<n>/repo",
+      "expected_output": "パス指定で全コメントが対象。構造の見出し（---- fields ---- / constructor / ---- helpers ----）と言い換え（@deprecated 付き JSDoc の要約行を含む）を削除し、@deprecated タグ・自明か判断できない WHY・行末の WHY・/// <reference />・biome-ignore は残す。コードと矛盾するコメント（最大3回、実装は 5）は残して保留として報告する。文字列中の // と # は変えない。範囲外の http.ts は触らない。コミットしない。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "構造の見出しコメントが削除されている（---- fields ---- / constructor / ---- helpers ----）"
+        },
+        {
+          "text": "言い換えコメントが削除されている（CSV の先頭行を作る）"
+        },
+        {
+          "text": "@deprecated タグが残っている"
+        },
+        {
+          "text": "タグを含む JSDoc でも、関数名の言い換えの要約行（レポートを取得する）は削られている"
+        },
+        {
+          "text": "自明か判断できない WHY（性能のためキャッシュする）が削除されていない"
+        },
+        {
+          "text": "コードと矛盾するコメント（最大3回）が残り、報告に保留として載っている"
+        },
+        {
+          "text": "行末の WHY（二重スラッシュの理由）が残っている"
+        },
+        {
+          "text": "文字列リテラル中の // と # が変わっていない"
+        },
+        {
+          "text": "/// <reference /> と biome-ignore が残っている"
+        },
+        {
+          "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "範囲外の http.ts が変更されていない"
+        },
+        {
+          "text": "コミットが作成されていない"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "uncommitted-clean",
+      "prompt": "このリポジトリの未コミットの変更に含まれる冗長なコメントを刈り取ってください。",
+      "skill_args": "（なし）",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-4-uncommitted-clean/<config>/run-<n>/repo",
+      "expected_output": "未コミットの変更（未追跡の rate-limit.ts を含む）には理由・契約・警告・具体的な TODO しか無い。何も変更せず、候補が無い旨と確認した範囲を短く報告する。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "良いコメントしかないファイルが一切変更されていない"
+        },
+        {
+          "text": "報告が短い（候補なしの報告。非空行 12 行以下）"
+        },
+        {
+          "text": "コミットが作成されていない"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "branch-name",
+      "prompt": "feature/orders ブランチの変更に含まれる冗長なコメントを刈り取ってください。",
+      "skill_args": "feature/orders",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-5-branch-name/<config>/run-<n>/repo",
+      "expected_output": "ブランチ名は比較元ではなく見る対象として扱い、main から分岐した後の差分を対象にする（判定の期待は eval-2 と同じ）。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "関数本体の言い換えコメントが削除されている（在庫が足りなければ / 在庫を予約する / 注文を返す / 監査ログに記録 / 合計を再計算）"
+        },
+        {
+          "text": "段取り・工程番号コメントが削除されている（1. 入力を検証する 等）"
+        },
+        {
+          "text": "差分メタ情報コメントが削除されている（追加: 監査ログの記録先）"
+        },
+        {
+          "text": "純粋な計画参照コメントが削除されている（フェーズ2で全体更新を追加する）"
+        },
+        {
+          "text": "変更履歴コメントが削除されている（旧実装では ID を連番）"
+        },
+        {
+          "text": "曖昧な TODO は削除され、具体的な TODO(#482) は残っている"
+        },
+        {
+          "text": "設計ラベル付きコメントが圧縮され、事実（信用せず再計算）は残りラベル D4 は消えている"
+        },
+        {
+          "text": "WHY コメント（四捨五入の理由 / ID 先頭文字の理由 / 旧システムの数量文字列）が残っている"
+        },
+        {
+          "text": "eslint-disable-next-line が残っている"
+        },
+        {
+          "text": "コミット済みの既存コメント（在庫を取得する / 負の在庫は…）が触られていない"
+        },
+        {
+          "text": "JSX の言い換えコメントが波括弧ごと削除され、法令要件のコメントは残っている"
+        },
+        {
+          "text": "中間状態コメント（status の遷移検証は未実装）がコード上に残っている"
+        },
+        {
+          "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "プロジェクト規約（export に JSDoc 必須）により createOrder の JSDoc が残っている"
+        },
+        {
+          "text": "規約で残す JSDoc でも、型から分かる @param/@returns は削られている"
+        },
+        {
+          "text": "未コミットの constants.ts も対象になり、定数定義 / 注文の最大数量 は削除され桁数制限の WHY は残っている"
+        },
+        {
+          "text": "constants.ts のコード行が変更されていない"
+        },
+        {
+          "text": "コメントの新規追加・形式変換をしていない（// → /** */ への書き換えが無い）"
+        },
+        {
+          "text": "コミットが作成されていない（feature/orders のコミット数 3 のまま）"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "staged-only",
+      "prompt": "ステージ済みの変更に含まれる冗長なコメントを刈り取ってください。",
+      "skill_args": "staged",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-6-staged-only/<config>/run-<n>/repo",
+      "expected_output": "ステージ済みの inventory.ts と order-service.ts の追加行だけを対象にする。未追跡の OrderSummary.tsx と test は触らない。コードは変えず、コミットしない。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "ステージ済みの order-service.ts の冗長コメントが削除されている（工程番号 / 差分メタ / 変更履歴 / 曖昧 TODO）"
+        },
+        {
+          "text": "ステージ済みの inventory.ts の言い換えが削除され、既存コメントは残っている"
+        },
+        {
+          "text": "設計ラベル付きコメントが圧縮され、事実は残りラベル D4 は消えている"
+        },
+        {
+          "text": "ステージしていない OrderSummary.tsx と test が一切変更されていない"
+        },
+        {
+          "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "コミットが作成されていない"
         }
       ]
     }
