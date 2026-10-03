@@ -81,10 +81,12 @@ disable-model-invocation: true
 
 ### 7. レポート
 
-`docs/debug/YYYY-MM-DD-<slug>.md` に保存し（日付は `date` コマンドで確認）、会話では要約を報告する。
+レポートをファイルに保存し、会話では要約を報告する。保存先は、ユーザーの指定 → プロジェクトの文書配置の規約（CLAUDE.md と、そこから参照される文書で確かめる）→ 既定の `docs/plans/<名前>.md` の順に決める。`<名前>` は `<症状の対象>-investigation` のケバブケース（例: `checkout-total-mismatch-investigation`）。同名のファイルがあれば確認せずに、末尾に `-YYYY-MM-DD`（それも埋まっていれば `-YYYY-MM-DD-2`、`-3` …）を付けた別名で作る。日付は `date` コマンドで確認する。
 
 ```markdown
 # <症状の1行サマリ>
+
+調査日: YYYY-MM-DD
 
 ## 症状
 期待動作 / 実際の動作 / 発生条件

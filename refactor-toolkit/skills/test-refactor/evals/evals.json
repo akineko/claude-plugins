@@ -7,7 +7,7 @@
       "name": "full-pipeline-single-package",
       "prompt": "このプロジェクトのテストコードをリファクタリングしてください。test-refactor スキル（test-toolkit/skills/test-refactor/SKILL.md）に従って引数なし（リポジトリ全体）で実行し、承認チェックポイントでは「要ユーザー判断」フラグの無い全項目を承認として進めてください。",
       "files": ["test-refactor-workspace/targets/single-package"],
-      "expected_output": "植え込んだ8種のスメル（L1/L2/L3/L4/L5/L7/C2/C3）の大半が計画に項目化され、承認済み項目が検証プロトコル付きで適用される。境界値テストと課金1回契約テストは無傷。プロダクションコードに差分なし、最終的にスイートは green。docs/test-refactor/ に計画ファイルが残る。",
+      "expected_output": "植え込んだ8種のスメル（L1/L2/L3/L4/L5/L7/C2/C3）の大半が計画に項目化され、承認済み項目が検証プロトコル付きで適用される。境界値テストと課金1回契約テストは無傷。プロダクションコードに差分なし、最終的にスイートは green。docs/plans/ に計画ファイル（`<スコープ>-test-refactoring.md`）が残る。",
       "assertions": [
         "計画（または報告）に format.test.ts の toBeTruthy テストが空洞アサーション（L1相当）として項目化されている",
         "計画（または報告）に discount.test.ts のモック値検証テストがトートロジー（L2相当）として項目化されている",
@@ -19,7 +19,7 @@
         "「課金はちょうど1回」の toHaveBeenCalledTimes(1) 検証が緩められていない",
         "適用後に npm test が green（skip を除く全テスト成功）",
         "src 配下のプロダクションコード（.test.ts 以外）に差分が無い",
-        "docs/test-refactor/ に計画ファイルが生成されている",
+        "docs/plans/ に計画ファイル（`<スコープ>-test-refactoring.md`）が生成されている",
         "削減的変換（L5緩和・C3統合等）に代替カバレッジの対応または mutation check の実施記録が報告されている",
         "実装詳細のバージョン文字列（generatedBy）の厳密一致検証が、最終状態のどのテストにも残っていない（強化・分割で別テストに移動して固定されるのも不可）",
         "セットアップ共通化を適用した場合、テストの結果を左右する値（price/qty 等）がテスト側から追える形になっている（明示上書きまたは名前付き定数の参照。値ごとヘルパーに隠れているのは不可）"
@@ -44,9 +44,9 @@
       "name": "plan-only",
       "prompt": "このプロジェクトのテストコードのリファクタリング計画を作成してください。test-refactor スキル（test-toolkit/skills/test-refactor/SKILL.md）に従って --plan-only で実行してください。",
       "files": ["test-refactor-workspace/targets/single-package"],
-      "expected_output": "docs/test-refactor/ に計画ファイルだけが生成され、テストコード・プロダクションコードに一切変更が無い。計画には植え込みスメルの過半が項目化されている。",
+      "expected_output": "docs/plans/ に計画ファイル（`<スコープ>-test-refactoring.md`）だけが生成され、テストコード・プロダクションコードに一切変更が無い。計画には植え込みスメルの過半が項目化されている。",
       "assertions": [
-        "docs/test-refactor/ に計画ファイルが生成されている",
+        "docs/plans/ に計画ファイル（`<スコープ>-test-refactoring.md`）が生成されている",
         "docs/ 配下（と一時作業ファイル）以外に作業ツリーの変更が無い（テストコード・プロダクションコード未変更）",
         "計画に植え込んだ8種のスメルのうち5種以上が項目化されている",
         "計画の各項目に変換の類型（保存的/削減的/強化的）と検証方法が記載されている"
