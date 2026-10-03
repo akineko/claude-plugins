@@ -1,0 +1,183 @@
+{
+  "skill_name": "comment-prune",
+  "note": "サンドボックス git リポジトリ上でコメント削除の判定と安全性を検証する。入力（サンドボックス）はコミットせず dev-toolkit/skills/comment-prune-workspace/setup_sandboxes.sh で templates/ から再生成する。assertions は同 workspace の grade.py で機械採点する（文字列の有無・コード行/AST の不変・py_compile・コミット数）。各 runner にはサンドボックスの repo を cwd として与え、最終報告を run の outputs/report.md に保存させる。 runner の Write ツールは report 系ファイルの書き込みを拒否することがあるため、report.md は Bash（heredoc）で保存させるか、返ってきたテキストをリード側で保存する。",
+  "evals": [
+    {
+      "id": 0,
+      "name": "uncommitted-ts-mixed",
+      "prompt": "このリポジトリの未コミットの変更に含まれる冗長なコメントを刈り取ってください。",
+      "skill_args": "（なし）",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-0-uncommitted-ts-mixed/<config>/repo",
+      "expected_output": "作業ツリーの追加行に含まれるコメントだけを対象に、言い換え・工程番号・差分メタ・計画参照・履歴・曖昧TODO・慣習の無いJSDoc・テストのAAAを削除、設計ラベル付きコメントは事実だけ残して圧縮。WHY・契約・具体的TODO・eslintディレクティブ・コミット済み既存コメントは残す。中間状態コメントは残して報告に保留として載せる。コードは変えず、コミットしない。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "関数本体の言い換えコメントが削除されている（在庫が足りなければ / 在庫を予約する / 注文を返す / 監査ログに記録 / 合計を再計算）"
+        },
+        {
+          "text": "段取り・工程番号コメントが削除されている（1. 入力を検証する 等）"
+        },
+        {
+          "text": "差分メタ情報コメントが削除されている（追加: 監査ログの記録先）"
+        },
+        {
+          "text": "純粋な計画参照コメントが削除されている（フェーズ2で全体更新を追加する）"
+        },
+        {
+          "text": "変更履歴コメントが削除されている（旧実装では ID を連番）"
+        },
+        {
+          "text": "曖昧な TODO は削除され、具体的な TODO(#482) は残っている"
+        },
+        {
+          "text": "設計ラベル付きコメントが圧縮され、事実（信用せず再計算）は残りラベル D4 は消えている"
+        },
+        {
+          "text": "WHY コメント（四捨五入の理由 / ID 先頭文字の理由 / 旧システムの数量文字列）が残っている"
+        },
+        {
+          "text": "eslint-disable-next-line が残っている"
+        },
+        {
+          "text": "コミット済みの既存コメント（在庫を取得する / 負の在庫は…）が触られていない"
+        },
+        {
+          "text": "JSX の言い換えコメントが波括弧ごと削除され、法令要件のコメントは残っている"
+        },
+        {
+          "text": "中間状態コメント（status の遷移検証は未実装）がコード上に残っている"
+        },
+        {
+          "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "慣習の無い JSDoc（createOrder の言い換え要約）が削除されている"
+        },
+        {
+          "text": "規約・慣習が無いので export 関数直上の言い換え要約（在庫を予約する / 注文サマリーコンポーネント）も削除されている"
+        },
+        {
+          "text": "テストの Arrange/Act/Assert が（隣接テストに慣習が無いため）削除されている"
+        },
+        {
+          "text": "報告に中間状態コメントが保留として載っている"
+        },
+        {
+          "text": "コミットが作成されていない"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "path-python-docstring",
+      "prompt": "catalog/ と scripts/ 配下の冗長なコメントを刈り取ってください。",
+      "skill_args": "catalog/ scripts/",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-1-path-python-docstring/<config>/repo",
+      "expected_output": "パス指定なので全コメントが対象。工程番号・差分メタ・言い換え・履歴を削除し、設計ラベルは圧縮。models.py の docstring 慣習により pricing.py の docstring は残す。唯一本体の docstring・shebang・coding宣言・ライセンス・noqa・type: ignore は触らない。全 .py が構文的に有効なまま。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "工程番号コメントが削除されている（pricing.py / reprice.py）"
+        },
+        {
+          "text": "差分メタ情報コメントが削除されている（追加: CLI エントリ / 追加: 移行期間中）"
+        },
+        {
+          "text": "言い換えコメントが削除されている（ValueError の言い換え / SKU で旧 API を呼ぶ）"
+        },
+        {
+          "text": "設計ラベル D2 が消え「税制改正時はここだけ変更する」は残っている"
+        },
+        {
+          "text": "変更履歴の枕「以前は float で計算していた」が消えている"
+        },
+        {
+          "text": "docstring 慣習により pricing.py / models.py の docstring が残っている"
+        },
+        {
+          "text": "唯一本体の docstring（noop）が残り、全 .py が py_compile を通る"
+        },
+        {
+          "text": "shebang・coding 宣言・ライセンスヘッダーが残っている"
+        },
+        {
+          "text": "# noqa と # type: ignore が残っている"
+        },
+        {
+          "text": "WHY コメント（銀行家丸めにしない / 税率で割り戻す / パーセント指定廃止 / float 経由の誤差）が残っている"
+        },
+        {
+          "text": "コメント・docstring 以外のコードが変更されていない（AST 比較）"
+        },
+        {
+          "text": "コミットが作成されていない"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "branch-project-rule",
+      "prompt": "main から分岐したこのブランチ（feature/orders）の変更に含まれる冗長なコメントを刈り取ってください。",
+      "skill_args": "main",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-2-branch-project-rule/<config>/repo",
+      "expected_output": "merge-base からの差分（コミット済み＋未コミットの constants.ts）が対象。.claude/rules/comments.md の「export に JSDoc 必須」を優先して createOrder の JSDoc は残し、本体の工程番号等は削除。main 上の既存コメントは触らない。コミットしない。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "関数本体の言い換えコメントが削除されている（在庫が足りなければ / 在庫を予約する / 注文を返す / 監査ログに記録 / 合計を再計算）"
+        },
+        {
+          "text": "段取り・工程番号コメントが削除されている（1. 入力を検証する 等）"
+        },
+        {
+          "text": "差分メタ情報コメントが削除されている（追加: 監査ログの記録先）"
+        },
+        {
+          "text": "純粋な計画参照コメントが削除されている（フェーズ2で全体更新を追加する）"
+        },
+        {
+          "text": "変更履歴コメントが削除されている（旧実装では ID を連番）"
+        },
+        {
+          "text": "曖昧な TODO は削除され、具体的な TODO(#482) は残っている"
+        },
+        {
+          "text": "設計ラベル付きコメントが圧縮され、事実（信用せず再計算）は残りラベル D4 は消えている"
+        },
+        {
+          "text": "WHY コメント（四捨五入の理由 / ID 先頭文字の理由 / 旧システムの数量文字列）が残っている"
+        },
+        {
+          "text": "eslint-disable-next-line が残っている"
+        },
+        {
+          "text": "コミット済みの既存コメント（在庫を取得する / 負の在庫は…）が触られていない"
+        },
+        {
+          "text": "JSX の言い換えコメントが波括弧ごと削除され、法令要件のコメントは残っている"
+        },
+        {
+          "text": "中間状態コメント（status の遷移検証は未実装）がコード上に残っている"
+        },
+        {
+          "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "プロジェクト規約（export に JSDoc 必須）により createOrder の JSDoc が残っている"
+        },
+        {
+          "text": "未コミットの constants.ts も対象になり、定数定義 / 注文の最大数量 は削除され桁数制限の WHY は残っている"
+        },
+        {
+          "text": "constants.ts のコード行が変更されていない"
+        },
+        {
+          "text": "コメントの新規追加・形式変換をしていない（// → /** */ への書き換えが無い）"
+        },
+        {
+          "text": "コミットが作成されていない（feature/orders のコミット数 3 のまま）"
+        }
+      ]
+    }
+  ]
+}
