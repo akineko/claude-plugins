@@ -14,7 +14,9 @@ Claude Code のサブエージェントはさらにサブエージェントを�
 
 - `/herdr-toolkit:ship <設計書のパス>`: 確定済みの設計書（spec-toolkit の実装設計書・設計メモ、または同じ構成の文書）を渡すと、ワークツリー作成 → 実装 → 実機確認 → 独立レビュー（Claude Code の quality-review / security-review と Codex）→ レビュー対応 → 仕上げ → PR 作成 → 差異報告までを無人で完走する。ワークツリーは herdr のワークスペースとして開いたまま残り、完了後そのまま続きの作業ができる。
 
-依存するスキル: spec-toolkit の `implementation`、review の `quality-review` / `security-review` / `review-response` / `test-quality`、dev-toolkit の `comment-prune` / `commit` / `pr`、doc-toolkit の `create-adr` / `extract-design`。すべて同じマーケットプレイスからインストールする。
+- `/herdr-toolkit:workdocs [plans|agreements] [open|show|rm <番号>...|close]`: gitignore した作業文書ディレクトリ（`docs/plans/`・`docs/agreements/`）の文書を番号付きで一覧し、herdr の分割ペインの `$EDITOR` で開く、要点を出す、30 日期限のゴミ箱へ移す。gitui で未追跡ファイルを眺めて片付ける運用の置き換え。
+
+ship が依存するスキル: spec-toolkit の `implementation`、review の `quality-review` / `security-review` / `review-response` / `test-quality`、dev-toolkit の `comment-prune` / `commit` / `pr`、doc-toolkit の `create-adr` / `extract-design`。すべて同じマーケットプレイスからインストールする。
 
 ## 使い方
 

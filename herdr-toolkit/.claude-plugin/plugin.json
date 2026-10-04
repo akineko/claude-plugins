@@ -1,5 +1,5 @@
 {
   "name": "herdr-toolkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "herdr（コーディングエージェント向けターミナルマルチプレクサ）のペインで別の Claude Code / Codex を起動・制御し、設計書から PR までの実装ループを無人で完走させるスキルを提供するプラグイン。"
 }
