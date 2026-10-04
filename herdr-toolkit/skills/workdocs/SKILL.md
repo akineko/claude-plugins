@@ -16,14 +16,20 @@ allowed-tools: Read, Bash(herdr:*), Bash(mv:*), Bash(mkdir:*), Bash(ls:*), Bash(
 
 ## 一覧（サブコマンド無し）
 
-更新日時の新しい順に、ディレクトリをまたいで通し番号を振る。各行はファイル名、先頭の見出し、frontmatter の `status` と `updated`（無ければファイルの更新日時）。
+更新日時の新しい順に、ディレクトリをまたいで通し番号を振る。各項目は Markdown の番号付きリストで、1 行目に番号とリポジトリルートからのパス（そのままコピーして次の指示に貼れる形。装飾や省略をしない）、ネストした箇条書きに先頭の見出しと frontmatter の `status`・`updated`（無ければファイルの更新日時）。説明をパスと同じ行に続けると横に長くなって読みにくい。番号は `1.` で始め、`- 1.` のように箇条書き記号を前に置かない（Markdown では入れ子の番号付きリストと解釈され、番号が `a.` などの記号に変わって崩れる）。2 つ目以降のディレクトリも番号を 1 から振り直さず、通し番号を続ける。
 
 ```
-docs/plans/
-  1. stock-badge.md — 設計メモ: 在庫バッジ（updated 2026-10-03）
-docs/agreements/
-  2. 2026-10-02-herdr-toolkit-ship.md — 提案: herdr-toolkit プラグイン…（active, updated 2026-10-03）
-  3. 2026-09-15-implementation-design-chapter2-order.md — 作業合意: …（done, updated 2026-09-15）
+## docs/plans/
+
+1. docs/plans/stock-badge.md
+   - 設計メモ: 在庫バッジ（updated 2026-10-03）
+
+## docs/agreements/
+
+2. docs/agreements/2026-10-02-herdr-toolkit-ship.md
+   - 提案: herdr-toolkit プラグイン（設計書から PR までを無人で完走する ship スキル）（active, updated 2026-10-03）
+3. docs/agreements/2026-09-15-implementation-design-chapter2-order.md
+   - 作業合意: 実装設計書の 2 章の並び順（done, updated 2026-09-15）
 ```
 
 番号はこの一覧の並びを指し、次に一覧を出すまで有効。番号を受け取る操作（open / show / rm）では、先に対象ディレクトリを読み直し、その番号の位置にあるファイル名が直前の一覧と同じであることを確かめる。一覧を出していない、またはファイル名が違う（追加・削除で番号がずれた）ときは操作せず、新しい一覧を出して止まる。番号の取り違えで別の文書を消さないため。
