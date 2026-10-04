@@ -51,6 +51,10 @@
     {
       "name": "same-page",
       "source": "./same-page"
+    },
+    {
+      "name": "herdr-toolkit",
+      "source": "./herdr-toolkit"
     }
   ]
 }
