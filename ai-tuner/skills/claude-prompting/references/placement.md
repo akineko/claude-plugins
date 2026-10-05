@@ -1,6 +1,6 @@
 # 指示の置き場所と種別チェック（Claude Code）
 
-出典: https://code.claude.com/docs/en/memory 、同 `/skills`、`/sub-agents`（確認日: 2026-09-22。記載中の最新版は v2.1.277）
+出典: https://code.claude.com/docs/en/memory 、同 `/context-window`、`/skills`、`/sub-agents`（確認日: 2026-10-06。記載中の最新版は v2.1.283）
 
 方針: Claude が既に知っている一般論（CLAUDE.md の含める／含めない、200 行の目安、frontmatter の基本項目）は書かない。バージョン依存で変わった事実と、このスキル固有のチェックだけを置く。一般論が必要なら上記ページを参照する。
 
@@ -11,12 +11,14 @@
 | 残す情報の性質 | 置き場所 |
 |---|---|
 | 毎セッション必要な事実・規約 | `CLAUDE.md`（チーム共有）、`CLAUDE.local.md`（個人。gitignore）、`~/.claude/CLAUDE.md`（全プロジェクト） |
-| 特定のパス・言語でだけ必要 | `.claude/rules/<topic>.md` に `paths:`（glob）。該当ファイルを Read したときだけロード。`paths` 無しは CLAUDE.md と同じ常時ロード |
+| 特定のパス・言語でだけ必要 | `.claude/rules/<topic>.md` に `paths:`（glob）。該当ファイルを Read / Write / Edit したときにロード。`paths` 無しは CLAUDE.md と同じ常時ロード |
 | 多段の手順、時々しか要らない知識 | スキル（起動時だけロード） |
 | 特定の時点で必ず実行させたいこと | hook（指示は文脈、hook は決定論的に実行される） |
 | 出力が多い作業、ツールを制限したい作業 | サブエージェント |
 
 - `@path` import は整理には使えるが、起動時に全部ロードされるので文脈は減らない。分割先は `paths` 付き rules かスキル。
+- 条件付きでロードされるもの（`paths` 付き rules、サブディレクトリの CLAUDE.md と `.claude/rules/`）は会話履歴に入るので、compaction で要約されて消え、該当ファイルを再び扱うまで戻らない。ルートの CLAUDE.md と `paths` 無しの rules はディスクから再注入される。長いタスクの途中でも外れては困る指示は、常時ロードの側に置く。
+- サブディレクトリの CLAUDE.md のロード条件は、公式では「配下のファイルを読んだとき」とだけ書かれ、Write は挙がっていない（`paths` 付き rules は Write も明記）。新規ファイルの作成時に効かせたいディレクトリの規約は、`paths` 付き rules に置く。
 - `/context` の Memory files でロードを確認できる。`/doctor` はコードから導出できる内容（ディレクトリ構成、依存一覧、アーキテクチャ概要）の削減案を出す（v2.1.206 以降）。
 - auto memory は Claude が書く学習記録で、人が書くルールの置き場所ではない。
 
