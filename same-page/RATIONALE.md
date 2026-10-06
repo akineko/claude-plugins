@@ -65,3 +65,4 @@
 - 2026-07-26: 実運用フィードバック（通常の開発依頼で readback が不発）を受け、SessionStart フックを2層化（常時の起動リマインダーを追加）し、スキル間遷移（readback→fulfill→signoff）を Skill ツール起動として明示化。
 - 2026-08-13: Anthropic「Prompting Claude Opus 5」ガイドとの照合精査を受けた Claude 5 世代向け調整（fulfill: 委譲閾値の具体化・signoff 前再検証の抑止／second-reader: 「迷ったら挙げる」／合意テンプレート: 分量目安）。詳細は各スキル・エージェントの RATIONALE を参照。
 - 2026-09-22: Anthropic「Prompting Claude Fable 5.1」ガイドを含めた再照合（fulfill・aligned-implementer: L0 記録基準を「迷ったら記録」と対に／aligned-implementer: 非対話の明示／3エージェント: 並列呼び出し文／readback: 手順2の表現）。詳細は各 RATIONALE を参照。
+- 2026-10-06: 合意書の提案を選んで次の作業の下書きに移す harvest スキルを追加（合意書が作業文書として消えても提案を残すため）。詳細は `skills/harvest/RATIONALE.md`。
