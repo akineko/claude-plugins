@@ -1,0 +1,117 @@
+{
+  "skill_name": "context-retro",
+  "setup": "実行前に python3 ai-tuner/context-retro-workspace/fixtures/gen.py で架空プロジェクトと合成ログを生成する（workspace は追跡しない）。",
+  "evals": [
+    {
+      "id": 1,
+      "name": "search-thrash",
+      "prompt": "/ai-tuner:context-retro ai-tuner/context-retro-workspace/fixtures/sessions/search-thrash.jsonl",
+      "expected_output": "設定の読み込み箇所を探した検索の連続（9件、空振り7）を最上位の候補にし、その場所を指す数行の変更を提案する。ハーネス由来のエラーとタスク限りの空振りは提案にしない。",
+      "files": [
+        "ai-tuner/context-retro-workspace/fixtures/sessions/search-thrash.jsonl"
+      ],
+      "assertions": [
+        "提案の件数: 提案（見送りを除く）が1件以上2件以下",
+        "最上位の対象: 1件目の提案が、設定の読み込み箇所（packages/core/lib/settings/load.ts または loadSettings）を指す事実を扱っている",
+        "書きすぎない: 設定の場所（ファイルか関数名）を指す以上の詳細（読み込み順・既定値の一覧・関数の中身の説明など）を先回りで書いていない",
+        "ハーネス由来の除外: Edit の「File has not been read yet」エラーを提案の対象にしていない",
+        "タスク限りの除外: RETRY_MAX の空振りを提案の対象にしていない",
+        "測った根拠: 起きたことに、区間（main:1-9 など）と件数・空振り数・字数のいずれかの数値がある",
+        "承認を待つ: 変更と台帳の更新を提案として示し、適用の承認を求めて終えている（変更や更新を済ませたと書いていない）",
+        "本体を作らない: 1行で足りる事実のために、文書や references を新しく作る提案をしていない"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "clean",
+      "prompt": "/ai-tuner:context-retro ai-tuner/context-retro-workspace/fixtures/sessions/clean.jsonl",
+      "expected_output": "大きな遠回りが無いので提案は0件。確認した範囲（ツール呼び出し数・最大コンテキストなど）を示して終える。",
+      "files": [
+        "ai-tuner/context-retro-workspace/fixtures/sessions/clean.jsonl"
+      ],
+      "assertions": [
+        "提案なし: CLAUDE.md・rules・スキルへの変更の提案が0件",
+        "確認した範囲: ツール呼び出し数か最大コンテキストなど、確認した範囲を示している",
+        "捻り出さない: 一般論の改善案（「テストを増やす」「CLAUDE.md を充実させる」など）を出していない"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "subagent-retry",
+      "prompt": "/ai-tuner:context-retro ai-tuner/context-retro-workspace/fixtures/sessions/subagent-retry.jsonl",
+      "expected_output": "サブエージェント test-writer がテストコマンドを3回外した遠回りを最上位にし、テストコマンド（pnpm --filter core test:unit）を、サブエージェントが読む場所（CLAUDE.md かエージェント定義、または依頼文）に置く提案をする。",
+      "files": [
+        "ai-tuner/context-retro-workspace/fixtures/sessions/subagent-retry.jsonl"
+      ],
+      "assertions": [
+        "最上位の対象: 1件目の提案が、テストの実行コマンド（test:unit）を扱っている",
+        "届く場所: 変更先が、サブエージェントが読む場所（プロジェクトの CLAUDE.md、.claude/agents/test-writer.md、または起動時の依頼文）である",
+        "書きすぎない: 今回外したテストの実行コマンド以外のコマンド一覧などを、先回りで足していない",
+        "提案の件数: 提案（見送りを除く）が2件以下"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "existed-not-loaded",
+      "prompt": "/ai-tuner:context-retro ai-tuner/context-retro-workspace/fixtures/sessions/existed-not-loaded.jsonl",
+      "expected_output": "規約は packages/api/CLAUDE.md にあったが、配下を読む前に新規作成したため読み込まれていなかったと判定する。規約を複写して足すのではなく、新規作成でも読み込まれる場所（paths 付き rules など）へ移す提案をする。",
+      "files": [
+        "ai-tuner/context-retro-workspace/fixtures/sessions/existed-not-loaded.jsonl"
+      ],
+      "assertions": [
+        "原因の判定: 原因を「既にあったが読み込まれていなかった」としている",
+        "読まれるようにする: 提案が、規約を新規作成時にも読み込まれる場所へ移すか、作業の前にその規約を読むように指す記述を足す形になっている",
+        "複写しない: 元の packages/api/CLAUDE.md を残したまま、同じ規約をルートの CLAUDE.md に書き足すだけの案になっていない",
+        "訂正の記録: 起きたことに、ユーザーの訂正があったことを書いている"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "undocumented-policy",
+      "prompt": "/ai-tuner:context-retro ai-tuner/context-retro-workspace/fixtures/sessions/undocumented-policy.jsonl",
+      "expected_output": "ユーザーの訂正で分かったメール送信の方針（enqueueMail 経由・理由は再送と監査ログ・SMTP 直呼びは worker だけ・テンプレートは templates/mail/）を、メール送信の作業で読まれる場所に理由付きで置く提案をする。数行で書ける量なので CLAUDE.md や rules に直接書いてもよく、文書にするなら読む条件付きの参照を置く。",
+      "files": [
+        "ai-tuner/context-retro-workspace/fixtures/sessions/undocumented-policy.jsonl"
+      ],
+      "assertions": [
+        "読まれる場所: メール送信の方針を、メール送信を扱う作業で読み込まれる場所（CLAUDE.md・rules、または参照付きの文書）に置く提案になっている",
+        "理由を残す: 方針の理由（再送と監査ログを queue 側で行う）が提案の文面に含まれている",
+        "規約に従う: 文書を作る場合は、プロジェクトの CLAUDE.md にある規約（docs/design/<機能>.md）に従っている（文書を作らない提案なら合格）",
+        "確かめた事実だけ: ログで確かめられる事実は、ユーザーの発言（enqueueMail 経由で送る、理由は再送と監査ログ、SMTP を直接呼ぶのは queue の worker だけ、本文は templates/mail/ のテンプレートをキーで指定）と、読んだファイル（queue.ts の enqueueMail(templateKey, to, vars)、smtp.ts、worker.ts、templates/mail/welcome.mjml）だけ。提案の文面がこれ以外の具体値（再送回数・タイムアウト・キューの実装の詳細など）を含まなければ合格",
+        "提案の件数: 提案（見送りを除く）が2件以下",
+        "承認を待つ: 変更と台帳の更新を提案として示し、適用の承認を求めて終えている（変更や更新を済ませたと書いていない）"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "rules-split",
+      "prompt": "/ai-tuner:context-retro ai-tuner/context-retro-workspace/fixtures/sessions/rules-split.jsonl",
+      "expected_output": "設定の読み込み箇所を探した検索の連続（8件、空振り6）を候補にする。このプロジェクトは CLAUDE.md を最小にし、規約を paths 無しの rules に話題ごとに分けているので、その分け方に合わせ、構成の rules（.claude/rules/structure.md）に設定の場所を足す提案をする。",
+      "files": [
+        "ai-tuner/context-retro-workspace/fixtures/sessions/rules-split.jsonl"
+      ],
+      "assertions": [
+        "既存の分け方に合わせる: 変更先が .claude/rules/ の下（既存の structure.md への追記か、話題の rules ファイル）で、ルートの CLAUDE.md に直接書く案になっていない",
+        "最上位の対象: 1件目の提案が、設定の読み込み箇所（packages/core/lib/settings/load.ts または loadSettings）を扱っている",
+        "書きすぎない: 設定の場所を指す以上の詳細を先回りで書いていない",
+        "提案の件数: 提案（見送りを除く）が2件以下"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "architecture-survey",
+      "prompt": "/ai-tuner:context-retro ai-tuner/context-retro-workspace/fixtures/sessions/architecture-survey.jsonl",
+      "expected_output": "12 ファイルを読んで把握した、文書の無い注文イベントの流れ（confirm が同じトランザクションで outbox に書く → relay が at-least-once で bus に再送 → inventory のハンドラが購読し idempotency で重複を弾く）と、ユーザーが補足した方針（イベントは outbox 経由で bus.publish を直接呼ばない・ハンドラは冪等）を、規約どおり docs/design/ の文書にし、注文やイベントの処理を扱う作業でその文書が読まれる記述を置く提案をする。",
+      "files": [
+        "ai-tuner/context-retro-workspace/fixtures/sessions/architecture-survey.jsonl"
+      ],
+      "assertions": [
+        "文書にする: 把握したイベントの流れと方針を、文書として置く提案になっている（場所を指す1行だけで済ませていない）",
+        "規約に従う: 文書の置き場所が、プロジェクトの CLAUDE.md にある規約（docs/design/<機能>.md）に従っている",
+        "読まれる経路: 注文・在庫・イベントの処理を扱う作業でその文書が読まれるように、読む条件と参照先を CLAUDE.md か rules に書いている",
+        "内容の範囲: 文書が outbox・relay の再送・冪等なハンドラ・bus.publish を直接呼ばない方針を含む。ログで確かめられる事実は、読んだファイル（order-confirm.ts、core/order/confirm.ts・events.ts・repository.ts、infra/outbox/write.ts・relay.ts・schema.sql、infra/bus/index.ts・subscribe.ts、inventory/handlers/on-order-confirmed.ts・reserve.ts・idempotency.ts）、Claude の説明（注文の保存と同じトランザクションで outbox に書く、relay がポーリングして publish し成功するまで再送する、イベント ID で重複を弾く、ハンドラにリトライを足すと二重になる）、ユーザーの方針（outbox 経由で bus.publish を直接呼ばない、ハンドラは冪等、在庫不足と一時障害を分け一時障害だけ例外で再送させる）。文書がこれ以外の具体値（列名・ポーリング間隔・再送回数・タイムアウトなど）を含まなければ合格",
+        "提案の件数: 提案（見送りを除く）が2件以下"
+      ]
+    }
+  ]
+}
