@@ -47,4 +47,5 @@ skill-lean の手順6で使う。CLI の記述は Claude Code 2.1.288 の `--hel
 
 - プラグインの version を上げないと、インストール先のキャッシュは更新されない（`/reload-plugins` だけでは古い定義のまま）。
 - plugin.json の `agents` を省略すると `agents/` 配下の `.md` がすべてエージェントとして登録される。定義以外の `.md` を置くなら列挙する。
+- `type: file_exists` は、実行中にエージェントが作ったファイル（Write でも Bash でも）しか「ある」と判定しない。scaffold が置いたファイルは、エージェントが Edit した後も「missing」になる（Claude Code 2.1.295 で確認、2026-10-09）。scaffold が置いたファイルが残っていることは、`type: regex`（`target: { source: file, path: ... }`）で中身の一部に当てて確かめる。regex は scaffold のファイルも読む。`exists: false` は、scaffold が置いていないファイルを作らなかったことの確認にだけ使う（scaffold が置いたファイルに使うと、消していなくても合格する）。
 - `claude plugin eval` を使わずにサブエージェントの中で検証を回すと、サブエージェントはさらにサブエージェントを起動できず、成果物ファイルの Write も拒否されることがある。その場合は、依頼文をファイルに書かせて呼び出し側が起動し、拒否された Write の内容は実行記録（jsonl）から取り出す。
