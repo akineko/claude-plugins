@@ -1,63 +1,62 @@
 # layouts — ディレクトリ構成と配置判断
 
-シングルレポとモノレポのディレクトリ構成、カテゴリ採用の判断指針、構成モード（minimum / standard）、モノレポでの配置ルールをまとめる。
+カテゴリ採用の判断指針、カテゴリ分類、構成モード（minimum / standard）、シングルレポ・モノレポのレイアウトと配置ルール、作業文書のコミット方針をまとめる。
 
 ## カテゴリ採用の判断指針
 
-| カテゴリ | 種別 | 採用すべきとき | 採用しないとき |
-|---|---|---|---|
-| `adr/` | コア | 複数人で開発する／設計上の選択肢がある | 自明な決定しかない極小規模で、判断を残す必要を感じないとき |
-| `design/` | コア | 1 機能の中に複数の関係する判断・抽象がある | 機能が CRUD だけで設計上の論点がほぼ無いとき |
-| `research/` | コア | 技術選定・バージョンアップ影響・問題調査など、調査結果を設計書から分離して残したい場面がある | 調査して残す価値のある事象がほぼ発生しない極小規模・短期プロジェクト |
-| `architecture/` | コア | エラー処理・ログ・命名など全体規約を作る | コードベースが小さく規約を作る前段階のとき |
-| `glossary.md` | 任意 | ドメイン用語・略語が多い／用語のブレを実感している | 一般的な用語しか使わないアプリ |
-| `runbook/` | 任意 | 本番運用がある／手作業の手順が複数ある | ローカル/個人開発のみ／自動化で十分なとき |
-| `postmortem/` | 任意 | 運用フェーズにあり、インシデントから学ぶ仕組みを作りたい | まだリリース前／インシデントが発生していない |
-| `plans/` | 任意 | 中規模以上の変更を計画段階から残したい／設計書と恒久ドキュメントを分離したい／作業文書（計画・調査レポート・バックログ）を保存するスキルを使う | 数ファイル程度の変更しか発生しない極小規模／個人プロジェクト |
+- **`adr/`**（コア）
+  - 採用: 複数人で開発する／設計上の選択肢がある
+  - 不採用: 自明な決定しかない極小規模で、判断を残す必要を感じない
+- **`design/`**（コア）
+  - 採用: 1 機能の中に複数の関係する判断・抽象がある
+  - 不採用: 機能が CRUD だけで設計上の論点がほぼ無い
+- **`research/`**（コア）
+  - 採用: 技術選定・バージョンアップ影響・問題調査など、調査結果を設計書から分離して残したい場面がある
+  - 不採用: 調査して残す価値のある事象がほぼ発生しない極小規模・短期プロジェクト
+- **`architecture/`**（コア）
+  - 採用: エラー処理・ログ・命名など全体規約を作る
+  - 不採用: コードベースが小さく規約を作る前段階
+- **`guides/`**（コア）
+  - 採用: 環境構築・開発手順・ライブラリの使い方・ハマりどころなど、繰り返し参照する手順がある
+  - 不採用: README の数行で足りる極小規模
+- **`glossary.md`**（任意）
+  - 採用: ドメイン用語・略語が多い／用語のブレを実感している
+  - 不採用: 一般的な用語しか使わない
+- **`runbook/`**（任意）
+  - 採用: 本番運用があり、本番環境に対して手で実行する手順（デプロイ・ロールバック・データ修正・障害の初動）がある
+  - 不採用: ローカル/個人開発のみ／自動化で十分。この場合、本番の手順があっても `guides/` に置く
+- **`postmortem/`**（任意）
+  - 採用: 運用フェーズにあり、インシデントから学ぶ仕組みを作りたい
+  - 不採用: リリース前／インシデントが発生していない
+- **`plans/`**（任意）
+  - 採用: 中規模以上の変更を計画段階から残したい／設計書と恒久ドキュメントを分離したい／作業文書（計画・調査レポート・バックログ）を保存するスキルを使う
+  - 不採用: 数ファイル程度の変更しか発生しない極小規模／個人プロジェクト
 
-判断に迷ったときの原則: **「今すぐ書く見込みがないものは作らない」**。未使用のディレクトリは心理的負債になる。後から追加するのは容易なので、必要になってからこのスキルを再実行して追加する選択肢を残しておく。
+判断に迷ったときの原則: **「今すぐ書く見込みがないものは作らない」**。未使用のディレクトリは心理的負債になる。後から追加するのは容易なので、必要になってからこのスキルを再実行して追加する。
+
+### 境界が重なりやすいカテゴリ
+
+- `guides/` と `research/`: 更新し続けるなら `guides/`、ある時点の調査として固定するなら `research/`
+- `guides/` と `architecture/`: 守るべきルールなら `architecture/`、やり方の説明なら `guides/`
+- `guides/` と `runbook/`: 本番環境に対して実行する手順なら `runbook/`。本番を変える操作や障害の初動は失敗の影響が大きく、実行可能性・前提条件・確認地点・所要時間を明記する書き方が要る。開発時の手順にそこまでは求めない
 
 ## カテゴリ分類
 
 カテゴリは「ファイルがどう増えていくか／消えるか」で 4 種類に分かれる。これが構成モードの差と削除方針を生む。
 
-| 種別 | カテゴリ | 増え方／消え方 | ファイル名の傾向 |
-|---|---|---|---|
-| 累積系 | `adr/`, `research/`, `postmortem/` | 連番・時系列で確実に増える。削除しない | `0001-...md`, `YYYY-MM-DD-...md` |
-| 主題系 | `architecture`, `design`, `runbook` | 主題ごとに少しずつ増える。初期は数件。削除しない | `error-handling.md`, `audit-log.md`, `deploy.md` |
-| 単発系 | `glossary` | 1 ファイル運用。削除しない | `glossary.md` |
-| **transient 系** | **`plans`** | **同時並行数で頭打ち。作業完了時に削除する** | `auth-middleware-refactoring.md`, `checkout-total-mismatch-investigation.md` |
-
-transient 系は他のカテゴリと性質が根本的に違う。**実装完了時に残す価値のある情報を各所（ADR / design / architecture など）に抽出して、計画書本体は削除する**。これにより設計書に永続的判断と陳腐化する手順・コードが混在する問題を避ける。
+- **累積系**: `adr/`・`research/`・`postmortem/`。連番・時系列で確実に増え、削除しない
+- **主題系**: `architecture`・`design`・`guides`・`runbook`。主題ごとに少しずつ増え、初期は数件。削除しない
+- **単発系**: `glossary`。1 ファイル運用
+- **transient 系**: `plans`。同時並行数で頭打ちになり、作業完了時に削除する。残す価値のある情報は各カテゴリ（ADR / design / architecture など）に抜き出してから削除する。設計書に永続的な判断と陳腐化する手順・コードが混ざるのを避けるため
 
 ## 構成モード
 
-`docs/` 配下の構成は、プロジェクトの規模・状態に応じて 2 モードを使い分ける。
-
-### minimum モード（新規・小規模向けの推奨デフォルト）
-
-**累積系と transient 系のみサブディレクトリ + README、主題系は `docs/` 直下にフラット配置 + `_guide-<category>.md` をガイドとして並べる**。
-
-特徴:
-
-- 初期のディレクトリ数を最小化し、未使用ディレクトリの心理的負債を減らす
-- 主題系の書き方ガイドは `_guide-<category>.md` として `docs/` 直下に置き、ファイル一覧の先頭に集まる（アンダースコアプレフィックス）
-- `_guide-<category>.md` の内容は standard モードの `<category>/README.md` と完全に同一。将来の分割は `mv` だけで済む
-
-### standard モード
-
-**全カテゴリで `<category>/README.md` を作る現行構成**。既存に `docs/<category>/` 構造があるプロジェクト、ファイル数が既に多いプロジェクト、最初から構造を固定したいチーム向け。
-
-### モード選択の判断
-
-- **新規プロジェクト・空の `docs/`** → minimum
-- **既存に `docs/<category>/` 構造がある** → standard でその構造に合わせて追記
-- **ユーザーが明示的に指定** → それに従う
-- **判断が付かない** → minimum で始めて、必要時に再実行で分割
+- minimum の利点: 初期のディレクトリ数を最小化し、未使用ディレクトリの心理的負債を減らす。主題系のガイドは `_guide-<category>.md` として `docs/` 直下の一覧の先頭にまとまる
+- standard の利点: 最初から構造が固定され、ファイルが多くても見通せる
 
 ### minimum → standard の分割タイミングと手順
 
-主題系カテゴリのファイルが次のいずれかになったら分割を検討:
+主題系カテゴリのファイルが次のいずれかになったら分割を検討する:
 
 - 同じ主題系カテゴリのファイルが 5 つ以上溜まった
 - 別カテゴリのファイルと取り違えやすくなった
@@ -70,10 +69,10 @@ mkdir docs/architecture
 mv docs/_guide-architecture.md docs/architecture/README.md
 mv docs/error-handling.md docs/architecture/    # 該当する主題ファイルをすべて移動
 mv docs/logging.md docs/architecture/
-# docs/README.md のリンクと「将来の分割計画」セクションを更新
+# docs/README.md のリンクと「将来サブディレクトリへ分割する目安」の節を更新
 ```
 
-このスキル（`setup-docs`）を再実行すれば分割支援が起動する（SKILL.md の「再実行時の動作」を参照）。
+このスキルを再実行すれば分割支援が起動する（SKILL.md の「再実行時の動作」）。
 
 ## シングルレポのレイアウト
 
@@ -84,30 +83,21 @@ mv docs/logging.md docs/architecture/
 └── docs/
     ├── README.md                # 索引 + 簡潔ルール + 将来の分割計画
     ├── adr/                     # 累積系
-    │   ├── README.md
-    │   └── (ADRファイル)
+    │   └── README.md
     ├── research/                # 累積系
-    │   ├── README.md
-    │   └── (researchファイル)
+    │   └── README.md
     ├── postmortem/              # 任意・累積系
-    │   ├── README.md
-    │   └── (postmortemファイル)
+    │   └── README.md
     ├── plans/                   # 任意・transient系（完了時に削除）
     │   ├── README.md
-    │   ├── draft.md
-    │   └── (作業文書)
+    │   └── draft.md
     ├── _guide-architecture.md   # 主題系の書き方ガイド（先頭にまとまる）
-    ├── _guide-design.md         # 同上
+    ├── _guide-design.md
+    ├── _guide-guides.md
     ├── _guide-runbook.md        # 任意
-    ├── (architecture系コンテンツ).md   # 例: error-handling.md
-    ├── (design系コンテンツ).md         # 例: audit-log.md
-    ├── (runbook系コンテンツ).md        # 任意: deploy.md など
+    ├── (主題系のコンテンツ).md   # 例: error-handling.md, audit-log.md, local-setup.md
     └── glossary.md              # 任意・単発系
 ```
-
-- ガイドファイル（`_guide-*.md`）はソート上、アンダースコアプレフィックスでまとまって先頭に並ぶ
-- コンテンツは `docs/` 直下にフラット配置（`error-handling.md`, `audit-log.md` など）
-- ファイル数が増えてきたら、累積系と同様にサブディレクトリへ昇格させる
 
 ### standard モード
 
@@ -116,14 +106,16 @@ mv docs/logging.md docs/architecture/
 └── docs/
     ├── README.md              # ドキュメント全体のインデックス
     ├── adr/
-    │   └── README.md          # ADRの書き方ガイド
+    │   └── README.md
     ├── design/
-    │   └── README.md          # 機能設計の書き方ガイド
+    │   └── README.md
     ├── research/
-    │   └── README.md          # 技術調査の書き方ガイド
+    │   └── README.md
     ├── architecture/
-    │   └── README.md          # 横断的方針の書き方ガイド
-    ├── glossary.md            # 任意: 用語集
+    │   └── README.md
+    ├── guides/
+    │   └── README.md
+    ├── glossary.md            # 任意
     ├── runbook/               # 任意
     │   └── README.md
     ├── postmortem/            # 任意
@@ -133,10 +125,8 @@ mv docs/logging.md docs/architecture/
         └── draft.md
 ```
 
-- ルートは `docs/` で統一する（`doc/` でも構わないが、既存に合わせる）
 - `glossary` は単一ファイル運用が現実的（複数ファイルにすると重複が起きる）
-- `runbook` と `postmortem` はファイルが増えていくのでディレクトリ運用
-- `plans` は transient 系。作業文書（計画・調査レポート・バックログ）の置き場で、完了時に削除する前提（モード問わずサブディレクトリ運用）
+- `plans` はモードを問わずサブディレクトリ運用
 
 ## モノレポのレイアウト
 
@@ -149,13 +139,13 @@ mv docs/logging.md docs/architecture/
 │   ├── adr/                           # 累積系
 │   │   └── README.md
 │   ├── _guide-architecture.md         # 主題系（全体規約）のガイド
-│   ├── (architecture系コンテンツ).md  # 例: error-handling.md
+│   ├── _guide-guides.md               # 主題系（全体の手順）のガイド
+│   ├── (主題系のコンテンツ).md        # 例: error-handling.md, local-setup.md
 │   ├── glossary.md                    # 任意・単発系
 │   ├── _guide-runbook.md              # 任意
-│   ├── (runbook系コンテンツ).md       # 任意
 │   ├── postmortem/                    # 任意・累積系
 │   │   └── README.md
-│   └── plans/                         # 任意・transient系（全作業の作業文書。置き方は下記）
+│   └── plans/                         # 任意・transient系（置き方は下記）
 │       ├── README.md
 │       └── draft.md
 └── packages/                          # または apps/, services/, libs/ など
@@ -178,12 +168,14 @@ mv docs/logging.md docs/architecture/
 │   │   └── README.md
 │   ├── architecture/                  # 全体に効く横断的方針
 │   │   └── README.md
-│   ├── glossary.md                    # 任意: システム全体の用語
+│   ├── guides/                        # 全体の開発手順・ライブラリの利用ガイド
+│   │   └── README.md
+│   ├── glossary.md                    # 任意
 │   ├── runbook/                       # 任意
 │   │   └── README.md
 │   ├── postmortem/                    # 任意
 │   │   └── README.md
-│   └── plans/                         # 任意・transient系（全作業の作業文書。置き方は下記）
+│   └── plans/                         # 任意・transient系（置き方は下記）
 │       ├── README.md
 │       └── draft.md
 └── packages/                          # または apps/, services/, libs/ など
@@ -205,19 +197,15 @@ mv docs/logging.md docs/architecture/
 
 「全体に影響するか / 単一パッケージに閉じるか」で分ける。
 
-| ドキュメントの種類 | 置き場 | 例 |
-|---|---|---|
-| 全パッケージに影響する決定 | ルート `docs/adr/` | 認証方式、言語/ランタイム、ログ集約、CI/CD 方針 |
-| 単一パッケージに閉じる決定 | `packages/<pkg>/docs/adr/` | そのパッケージ内のライブラリ選定、内部実装パターン |
-| 全体の横断規約 | ルート `docs/architecture/` | エラーハンドリング、ログフォーマット、命名規則 |
-| パッケージ固有規約 | `packages/<pkg>/docs/architecture/`（必要なら） | そのパッケージ独自の設計ルール |
-| 機能設計（基本は1パッケージに閉じる） | `packages/<pkg>/docs/design/` | API、UI、データ処理など |
-| 複数パッケージに跨る機能設計 | ルート `docs/design/` | 認証フロー全体、複数サービスの連携シーケンス |
-| 技術調査 | 調査対象パッケージの `docs/research/` か、ルート | 共通基盤の調査ならルート、特定パッケージの調査ならそこに |
-| 用語集 | ルート `docs/glossary.md` 1 つ | パッケージ固有用語も同じファイルにセクション分けして入れる |
-| 運用手順 | ルート `docs/runbook/` 中心 | 個別サービス特有のものはそのサービス配下も可 |
-| ポストモーテム | ルート `docs/postmortem/` | 影響範囲を本文に書く |
-| 作業文書 | ルート `docs/plans/`（既定。下記参照） | 単一パッケージに閉じる改修も含む全作業 |
+- **決定**: 全パッケージに影響するもの（認証方式、言語/ランタイム、ログ集約、CI/CD 方針）はルート `docs/adr/`。単一パッケージ内の選定（ライブラリ、内部実装パターン）は `packages/<pkg>/docs/adr/`
+- **横断規約**: 全体の規約（エラーハンドリング、ログフォーマット、命名規則）はルート `docs/architecture/`。パッケージ固有の規約は `packages/<pkg>/docs/architecture/` を作ってもよいが、まずはルート + パッケージ別 README で済むことが多い
+- **機能設計**: 基本は 1 パッケージに閉じるので `packages/<pkg>/docs/design/`。複数パッケージに跨るもの（認証フロー全体、複数サービスの連携）はルート `docs/design/`
+- **手順・利用ガイド**: 全体の手順（環境構築、共通ライブラリの使い方）はルート `docs/guides/`。特定パッケージだけのものはそのパッケージ配下も可
+- **調査**: 共通基盤の調査はルート、特定パッケージの調査はそのパッケージの `docs/research/`
+- **用語集**: ルート `docs/glossary.md` に 1 つ。パッケージ固有用語は同じファイル内のセクションで分ける
+- **運用手順**: ルート `docs/runbook/` 中心。個別サービス特有のものはそのサービス配下も可
+- **ポストモーテム**: ルート `docs/postmortem/`。影響範囲を本文に書く
+- **作業文書**: ルート `docs/plans/`（既定。下記）
 
 迷ったらルートに置いて、関連パッケージから相互リンクする。**後でルートに引き上げるよりは、最初からルートに置いてリンクする方が動かしやすい**。
 
@@ -232,37 +220,24 @@ mv docs/logging.md docs/architecture/
 
 選んだ置き方は `docs/README.md` と `plans/README.md` に明記する。作業文書を保存するスキルは CLAUDE.md → `docs/README.md` の順に置き場を確かめるので、書いていないとパッケージ別を選んでもルートに保存される。
 
-### モノレポでパッケージごとに `docs/` を作るか
+## 作業文書のコミット方針
 
-全パッケージに自動で `docs/` を作ると、使わないディレクトリが大量に増える。次のいずれかに該当するパッケージにだけ作る：
+`plans/` を採用するとき、次から選んでもらい、選んだ方針を `plans/README.md` に書く。スキルが作る作業文書の置き場（ワークフロー 2 で見つかった `docs/agreements/` など）も同じ選択肢で決める。
 
-- 既に長文の README やコメントで設計を語っている
-- ユーザーから「このパッケージの設計を残したい」と明示された
-- 機能規模が大きい（ファイル数や責務の多さで判断）
+- **作業文書はコミットせず、gitignore もしない（推奨）**: `plans/README.md` と `draft.md` だけをコミットし、作業文書は未追跡のまま置く。共有が必要な作業文書は Issue など別の手段で共有する
+  - gitignore しない理由: gitignore（`.git/info/exclude` も同じ）を反映するツールから作業文書が見えなくなる。Claude Code の `@` によるファイル補完、エディタのファジーファインダー、rg がそうで、作業文書を開く・指示する・検索するたびに手入力や設定の調整が要る。ツール側で gitignore 対象を含める設定にすると `node_modules` なども出てしまう
+  - 代わりに受け入れるもの: `git status` に未追跡として出ることと、`git add -A` などで誤ってコミットするおそれ。誤コミットが実際に起きたら、pre-commit フックで該当パスを拒否するガードを足す
+- **すべてコミットする**: レビューや引き継ぎで作業文書を共有したいチーム向け。完了時の削除もコミットに残る
+- **gitignore する**: 上のツールへの影響を伝えたうえで選ぶ。`docs/plans/` と書くとディレクトリごと除外され、`!` で除外を外せない（親ディレクトリが除外されたファイルは再び含められない）ので、次のように書く
 
-判断がつかない場合はユーザーに「どのパッケージに docs を作るか」を聞く。
+  ```gitignore
+  docs/plans/*
+  !docs/plans/README.md
+  !docs/plans/draft.md
+  ```
 
-## 命名規則
-
-### ファイル名
-
-- ケバブケース（小文字・ハイフン区切り）
-- 連番プレフィックスを使うカテゴリ（推奨）:
-  - `adr/`: `NNNN-<title>.md`（ゼロ埋め 4 桁、例: `0001-adopt-oidc-pkce.md`）。ADR は採番順序が分かりやすく、相互参照（Superseded by 0042 など）も書きやすい。日付プレフィックス `YYYY-MM-DD-<title>.md` を選ぶプロジェクトもあるが、既存に合わせる場合のみ
-- 日付プレフィックスを使うカテゴリ:
-  - `research/`: `YYYY-MM-DD-<topic>.md`（陳腐化判断がしやすい）
-  - `postmortem/`: `YYYY-MM-DD-<event>.md`（発生日が一次情報）
-- プレフィックスを使わないカテゴリ（コンテンツファイル）:
-  - `design/` 配下または minimum モードでの `docs/` 直下: `<feature-name>.md`（例: `audit-log.md`, `rbac.md`）
-  - `architecture/` 配下または minimum モードでの `docs/` 直下: `<topic>.md`（例: `error-handling.md`, `logging.md`）
-  - `runbook/` 配下または minimum モードでの `docs/` 直下: `<operation>.md`（例: `deploy.md`, `rollback.md`）
-  - `plans/`: `<対象>-<行為>.md`（例: `auth-middleware-refactoring.md`, `checkout-total-mismatch-investigation.md`）。種類別のサブディレクトリは作らない（種類は名前の「行為」で分かる）。日付・連番は付けず作成日は本文の冒頭に書く（消える前提なので時系列重要でない）。同名があるときだけ末尾に `-YYYY-MM-DD` を付ける。作成時点で複数ファイルになる作業は `<名前>/` ディレクトリにまとめる。`draft.md` だけは固定ファイル名
-- minimum モード専用のガイドファイル名:
-  - `_guide-<category>.md`（例: `_guide-architecture.md`, `_guide-design.md`, `_guide-runbook.md`）
-  - アンダースコアプレフィックスでファイル一覧の先頭にまとまり、コンテンツと視覚的に区別される
-  - 中身は standard モードの `<category>/README.md` と同一にする（将来 `mv` で昇格できるよう）
-
-### ディレクトリ名
+## ディレクトリ名
 
 - 既存に合わせる。新規なら本ドキュメントの名前（`adr`, `design`, ...）を使う
-- 別名（`decisions`, `architecture-decisions`, `rfcs`, `specs`）が既に使われていればそれに合わせ、無理に統一しない
+- 別名（`decisions`, `architecture-decisions`, `rfcs`, `features`）が既に使われていればそれに合わせ、無理に統一しない
+- ファイル名の規則は各カテゴリのひな形（readme-templates.md の「ファイル名」節）にある
