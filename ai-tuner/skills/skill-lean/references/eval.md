@@ -28,6 +28,7 @@ skill-lean の手順6で使う。CLI の記述は Claude Code 2.1.288 の `--hel
 - 旧版の写しを作る（例: `git worktree add <作業場所>/old <rev>`。git 管理外ならコピー）。同じケースを新旧両方の eval ディレクトリに置く（`--eval-dir` はプラグインの下のディレクトリ名なので、ケースは両方にコピーする）。
 - 両方を同じ条件で回す: `claude plugin eval <path> --ablation none --model <同じモデル> --runs <n> --json <作業場所>/<old|new>.json --no-publish`。`--ablation` の既定（`with-without`）は「プラグインなし」の実行を足すもので、新旧の比較ではない。
 - 費用は `--max-cost-usd` で上限を付けられる。並列は `-j`（1〜8。レート制限は共有）。
+- ケースは `--case` で選ぶ。`--case` を複数並べると最後の1つしか効かない。複数のケースは `*` の glob（例: `--case 'test-quality-*'`）で選ぶので、まとめて回すケースには共通の接頭辞を付ける。`[...]` の文字クラスは効かず、一致なしで止まる（どちらも Claude Code 2.1.295 で確認、2026-10-09）。
 - 単独のスキル（プラグインに属さない）を比べるときは、一時的なプラグインのディレクトリ（`.claude-plugin/plugin.json` と `skills/<name>/`）に入れて対象にする（未確認）。
 - 旧版は正解ではない。手順3で書き換えた指示は旧版との差が出るのが当然で、その差は利用者の意図（手順2で聞いた使われ方）に沿うかで判定する。
 
@@ -48,4 +49,5 @@ skill-lean の手順6で使う。CLI の記述は Claude Code 2.1.288 の `--hel
 - プラグインの version を上げないと、インストール先のキャッシュは更新されない（`/reload-plugins` だけでは古い定義のまま）。
 - plugin.json の `agents` を省略すると `agents/` 配下の `.md` がすべてエージェントとして登録される。定義以外の `.md` を置くなら列挙する。
 - `type: file_exists` は、実行中にエージェントが作ったファイル（Write でも Bash でも）しか「ある」と判定しない。scaffold が置いたファイルは、エージェントが Edit した後も「missing」になる（Claude Code 2.1.295 で確認、2026-10-09）。scaffold が置いたファイルが残っていることは、`type: regex`（`target: { source: file, path: ... }`）で中身の一部に当てて確かめる。regex は scaffold のファイルも読む。`exists: false` は、scaffold が置いていないファイルを作らなかったことの確認にだけ使う（scaffold が置いたファイルに使うと、消していなくても合格する）。
+- `type: llm` の `focus: files` が判定役に渡すのは、実行中にエージェントが作ったファイルの名前の一覧だけで、中身も scaffold が置いたファイルも渡さない（Claude Code 2.1.295 で確認、2026-10-09）。成果物の中身で判定するなら、`focus: { source: file, path: ... }` で1ファイルずつ渡す。保存先が実行ごとに変わる成果物は、プロンプトで保存先を指定して固定する。判定役が実際に見たものは、`--json` の各 grader の `evidence` で確かめられる。
 - `claude plugin eval` を使わずにサブエージェントの中で検証を回すと、サブエージェントはさらにサブエージェントを起動できず、成果物ファイルの Write も拒否されることがある。その場合は、依頼文をファイルに書かせて呼び出し側が起動し、拒否された Write の内容は実行記録（jsonl）から取り出す。
