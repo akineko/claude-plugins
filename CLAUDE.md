@@ -87,7 +87,7 @@ skill-creator や `claude plugin eval` でスキルを検証すると、テス�
 
 - **動作確認に使うコードは全て `*-workspace/` 命名のディレクトリに置く**。単一スキル専用なら `<skill>-workspace/`（同名スキルが複数プラグインに存在する場合は `<plugin>-<skill>-workspace/` として衝突を避ける）、複数スキルで共有する検証コードベース（例: パイプライン検証用のサンプルアプリ）は特定スキルに属させず中立の `_codebases-workspace/` 等に置く。スキル本体ディレクトリ（`<skill>/`）に置くのは `evals.json` などのテスト定義のみ。入力データを `fixtures/` のように別概念で切り出さない（切り出すと ignore 対象が増え、再生成可能なものを永続化する誘惑が生まれる）。これにより ignore は `*-workspace/` の1パターンで完結する（skill-creator が規定する固定名なので都度追加も不要）。
 - **`evals.json` の `prompt`・`files` は workspace 内の入力をリポジトリルート相対パスで参照する**（実行 cwd に依存せず一意に解決できるため）。入力実体はコミットしないので、他環境では eval 実行前に入力を用意する（上流スキルの eval を実行して出力を得る／監査対象のダミープロジェクトを再生成する等）。
-- **`claude plugin eval` のケースは `prompt.md`・`case.yaml`・`graders/`・`scaffold.sh` をコミットする**。`scaffold.sh` は入力を用意する手順としてテスト定義に含め、入力の実体は workspace から `"$(dirname "$0")"` 起点の相対パスでコピーする。実行結果は既定でプラグインの `evals/results/` に出て追跡対象になるので、`--output-dir`・`--json`・`--report` を workspace に向ける。
+- **`claude plugin eval` のケースは `prompt.md`・`case.yaml`・`graders/`・`scaffold.sh` をコミットし、入力は `scaffold.sh` がその場で生成する**（gitignore された workspace から複製すると、他の環境で回せないため）。複数のケースで共有する生成手順は `evals/_lib/` に置いて source する。これは入力データではなくテスト定義の一部である（`prompt.md` も `case.yaml` も無いディレクトリはケースとして読み込まれない）。実行結果は既定で `<plugin>/evals/results/` に出る（gitignore 済み）。比べるために残す結果は、`--json`・`--output-dir`・`--report` で workspace に向ける。
 - **再生成にコストがかかる手書き入力**（例: 正解データと対になる脆弱性サンプル）が workspace にある場合、workspace を削除すると失われる点に注意（必要ならローカルで退避）。それでも「スキル本体ではない」ので追跡対象にはしない。
 
 ## 外部プロジェクト由来情報の混入防止（重要）
