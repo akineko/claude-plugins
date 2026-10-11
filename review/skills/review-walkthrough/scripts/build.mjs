@@ -4,8 +4,8 @@
  *
  *   map    — レビュー対象の差分を収集し、構造化マップ（map.json）と
  *            ファイル別パッチ（patches/*.patch）を作業ディレクトリに書き出す
- *   render — 分析結果（data.json）とマップを assets/template.html に合成し、
- *            自己完結の1枚 HTML を出力する
+ *   render — data.json が指す断片 HTML（全体像・ユニット・補足）を検査し、
+ *            マップと合わせて assets/template.html に合成した1枚の HTML を出力する
  *
  * 使い方:
  *   node build.mjs map [--target <spec>] [--out-dir <dir>]
@@ -21,19 +21,15 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BUFFER = 512 * 1024 * 1024;
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
-const KINDS = ['discretion', 'external', 'interpretation', 'integration', 'risk', 'complexity'];
-const SOURCES = ['conversation', 'doc', 'inferred'];
 const LOCKFILES = new Set([
   'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock',
   'Cargo.lock', 'go.sum', 'poetry.lock', 'uv.lock', 'Pipfile.lock',
   'Gemfile.lock', 'composer.lock', 'flake.lock', 'packages.lock.json',
 ]);
 const FULLDIFF_MAX_LINES = 2000;
-const NOISE_DIFF_MAX_LINES = 120;
+const MECHANICAL_DIFF_MAX_LINES = 120;
 const UNTRACKED_MAX_BYTES = 1024 * 1024;
-const POINT_DIFFS_MAX = 3;
-const CODEREF_MAX = 3;
-const CODEREF_MAX_LINES = 40;
+const CODE_MAX_LINES = 40;
 const COMMITS_SHOWN = 20;
 const FETCH_STALE_HOURS = 24;
 
@@ -311,228 +307,231 @@ function truncatePatch(patch, maxLines) {
   };
 }
 
-function validateData(data) {
-  const errors = [], warnings = [];
-  const need = (cond, msg) => { if (!cond) errors.push(msg); };
-  need(data && typeof data === 'object', 'data.json がオブジェクトではありません');
-  if (!data || typeof data !== 'object') return { errors, warnings };
-  need(data.meta && typeof data.meta.title === 'string' && data.meta.title, 'meta.title は必須です');
-  need(data.overview && typeof data.overview.summary === 'string' && data.overview.summary, 'overview.summary は必須です');
-  need(Array.isArray(data.units) && data.units.length > 0, 'units は1件以上必要です');
-  const uids = new Set(), pids = new Set(), pnos = new Set();
-  for (const u of data.units || []) {
-    const where = 'unit ' + (u && u.id);
-    need(u.id && !uids.has(u.id), where + ': id が空か重複しています'); uids.add(u.id);
-    need(u.name, where + ': name は必須です');
-    need(u.goal, where + ': goal は必須です');
-    for (const [k, hint] of [
-      ['tagline', 'name が同じ役割を果たすため廃止しました'],
-      ['flow', 'files[] の並び順と role（このユニットでの役割）へ移してください'],
-      ['fileNotes', 'files[].note へ移してください'],
-    ]) if (u[k] !== undefined) errors.push(where + ': 旧形式の ' + k + ' があります。' + hint);
-    need(Array.isArray(u.files) && u.files.length > 0, where + ': files は1件以上必要です');
-    if ((u.files || []).some(f => typeof f === 'string')) {
-      errors.push(where + ': 旧形式の files（文字列の配列）です。{path, role} の配列（並び順＝読む順）に移行してください');
-    }
-    for (const f of (Array.isArray(u.files) ? u.files : [])) {
-      if (typeof f === 'string') continue;
-      need(f && typeof f.path === 'string' && f.path, where + ': files[].path は必須です');
-      need(f && typeof f.role === 'string' && f.role, where + ': files[].role（このユニットでの役割）は必須です: ' + (f && f.path));
-    }
-    if (u.background !== undefined) {
-      need(typeof u.background === 'string' && u.background, where + ': background は空にしないでください（不要なら省略する）');
-    }
-    if (u.codeRefs !== undefined) {
-      need(Array.isArray(u.codeRefs) && u.codeRefs.length <= CODEREF_MAX, where + ': codeRefs は最大 ' + CODEREF_MAX + ' 件です');
-      need(u.background, where + ': codeRefs は background の引用なので、background なしでは使えません');
-      for (const r of (Array.isArray(u.codeRefs) ? u.codeRefs : [])) {
-        need(r && typeof r.file === 'string' && r.file, where + ': codeRefs[].file は必須です');
-        need(r && typeof r.lines === 'string' && /^\d+(-\d+)?$/.test(r.lines),
-          where + ': codeRefs[].lines は "12-30" または "12" の形式です（現在: ' + (r && r.lines) + '）');
-        need(r && typeof r.caption === 'string' && r.caption, where + ': codeRefs[].caption（この引用が何を示すか）は必須です');
-      }
-    }
-    need(Array.isArray(u.points), where + ': points は配列が必須です（0件可）');
-    if (Array.isArray(u.points) && u.points.length === 0) warnings.push(where + ': ポイントが 0 件です（説明と全 diff のみの表示になります）');
-    if (Array.isArray(u.points) && u.points.length > 6) warnings.push(where + ': ポイントが ' + u.points.length + ' 件あります（目安は 2〜5 件）');
-    for (const p of u.points || []) {
-      const pw = 'point ' + (p && p.id);
-      need(p.id && !pids.has(p.id), pw + ': id が空か重複しています'); pids.add(p.id);
-      need(Number.isInteger(p.no) && !pnos.has(p.no), pw + ': no（通し番号）が空か重複しています'); pnos.add(p.no);
-      need(KINDS.includes(p.kind), pw + ': kind は ' + KINDS.join('/') + ' のいずれかです（現在: ' + p.kind + '）');
-      need(typeof p.file === 'string' && p.file, pw + ': file は必須です');
-      if (p.file && !/:\d+$/.test(p.file)) warnings.push(pw + ': file に行番号（path:line）がありません');
-      for (const k of ['title', 'what', 'whatPlain', 'why']) need(typeof p[k] === 'string' && p[k], pw + ': ' + k + ' は必須です');
-      need(SOURCES.includes(p.whySource), pw + ': whySource は ' + SOURCES.join('/') + ' のいずれかです（現在: ' + p.whySource + '）');
-      need(Array.isArray(p.checks) && p.checks.length > 0, pw + ': checks は1件以上必要です');
-      need(Array.isArray(p.premises || []), pw + ': premises は配列です');
-      if (p.diff !== undefined) errors.push(pw + ': 旧形式の diff（単数文字列）です。diffs: [{file, diff}] の配列に移行してください');
-      need(Array.isArray(p.diffs) && p.diffs.length >= 1 && p.diffs.length <= POINT_DIFFS_MAX,
-        pw + ': diffs（抜粋）は {file, diff} の配列で 1〜' + POINT_DIFFS_MAX + ' 件必要です');
-      for (const d of (Array.isArray(p.diffs) ? p.diffs : [])) {
-        need(d && typeof d.file === 'string' && d.file, pw + ': diffs[].file は必須です');
-        need(d && typeof d.diff === 'string' && d.diff, pw + ': diffs[].diff は必須です');
-        if (d && typeof d.diff === 'string' && d.diff && !d.diff.includes('@@')) warnings.push(pw + ': diffs の抜粋に @@ ハンクヘッダがありません（行番号が表示されません）');
-      }
-      if (Array.isArray(p.diffs) && p.diffs[0] && typeof p.diffs[0].file === 'string' && typeof p.file === 'string' &&
-          p.diffs[0].file.split(':')[0] !== p.file.split(':')[0]) {
-        warnings.push(pw + ': file（代表位置）と diffs 先頭のファイルが一致していません');
-      }
-    }
-  }
-  for (const g of data.noise || []) {
-    need(g && g.name, 'noise グループ: name は必須です');
-    need(g && g.reason, 'noise グループ ' + (g && g.name) + ': reason（分類根拠）は必須です');
-  }
-  return { errors, warnings };
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function unescHtml(s) {
+  return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+}
+function attr(tag, name) {
+  const m = tag.match(new RegExp('\\s' + name + '\\s*=\\s*("([^"]*)"|\'([^\']*)\')'));
+  return m ? unescHtml(m[2] ?? m[3]) : null;
 }
 
-/**
- * ユニット背景のコード引用をワークツリーの現物から抽出する。
- * モデルにコードを転記させないため、data.json には file と行範囲だけを書かせる。
- */
-function extractCodeRef(root, ref, changedPaths, warnings) {
-  const abs = path.resolve(root, ref.file);
-  const rel = path.relative(root, abs).split(path.sep).join('/');
-  if (rel.startsWith('..') || path.isAbsolute(rel)) die('codeRefs: リポジトリ外のファイルは引用できません: ' + ref.file);
-  let buf;
-  try { buf = fs.readFileSync(abs); } catch { die('codeRefs: ファイルを読めません: ' + ref.file); }
-  if (buf.subarray(0, 8000).includes(0)) die('codeRefs: バイナリファイルは引用できません: ' + ref.file);
+function validateData(data) {
+  const errors = [];
+  const need = (cond, msg) => { if (!cond) errors.push(msg); };
+  need(data && typeof data === 'object', 'data.json がオブジェクトではありません');
+  if (!data || typeof data !== 'object') return errors;
+  if (data.overview && typeof data.overview === 'object') {
+    errors.push('旧形式の data.json です（overview.summary / units[].points）。references/page-contract.md の形式（断片 HTML のパスを持つ形）で書き直してください');
+    return errors;
+  }
+  need(data.meta && typeof data.meta.title === 'string' && data.meta.title, 'meta.title は必須です');
+  need(typeof data.overview === 'string' && data.overview, 'overview（全体像の断片 HTML のパス）は必須です');
+  need(Array.isArray(data.units) && data.units.length > 0, 'units は1件以上の配列が必須です');
+  const ids = new Set();
+  for (const [i, u] of (data.units || []).entries()) {
+    const where = 'units[' + i + ']';
+    need(u && u.id && !ids.has(u.id), where + ': id が空か重複しています'); if (u && u.id) ids.add(u.id);
+    need(u && typeof u.title === 'string' && u.title, where + ': title は必須です');
+    need(u && typeof u.html === 'string' && u.html, where + ': html（断片 HTML のパス）は必須です');
+    need(u && Array.isArray(u.files) && u.files.every(f => typeof f === 'string'), where + ': files はパス文字列の配列です');
+  }
+  need(data.supplement === undefined || typeof data.supplement === 'string', 'supplement は断片 HTML のパス（省略可）です');
+  for (const [i, g] of (data.mechanical || []).entries()) {
+    need(g && typeof g.reason === 'string' && g.reason, 'mechanical[' + i + ']: reason は必須です');
+    need(g && Array.isArray(g.files) && g.files.length, 'mechanical[' + i + ']: files は1件以上の配列です');
+  }
+  return errors;
+}
 
+/** 断片中の wt-diff 抜粋を、そのファイルのパッチと1行ずつ照合する（モデルの転記ミス・創作を弾く）。 */
+function checkDiffExcerpt(file, raw, patchText, where, errors) {
+  const norm = s => s.replace(/\s+$/, '');
+  const patchLines = new Set(patchText.split('\n').map(norm));
+  const lines = unescHtml(raw).replace(/^\n/, '').replace(/\n\s*$/, '').split('\n');
+  const bad = [];
+  for (const line of lines) {
+    const l = norm(line);
+    if (/^\s*(…|\.\.\.)$/.test(l)) continue;
+    if (l === '') { if (!patchLines.has('')) bad.push('(空行)  ← 文脈の空行は先頭に空白を1つ付けて写す'); continue; }
+    if (l.startsWith('@@')) { if (![...patchLines].some(p => p.startsWith(l))) bad.push(l); continue; }
+    if (!/^[ +\-]/.test(l)) { bad.push(l + '  ← 先頭に + / - / 空白 がありません'); continue; }
+    if (!patchLines.has(l)) bad.push(l);
+  }
+  if (bad.length) {
+    errors.push(where + ': diff の抜粋がパッチと一致しません（' + file + '）。patches/ から行をそのまま写してください:\n      ' +
+      bad.slice(0, 5).map(s => JSON.stringify(s.length > 120 ? s.slice(0, 120) + '…' : s)).join('\n      ') +
+      (bad.length > 5 ? '\n      …他 ' + (bad.length - 5) + ' 行' : ''));
+  }
+}
+
+/** ワークツリーの現物からコードを抜き出す（wt-code。根拠の引用用）。 */
+function extractCode(root, file, linesSpec, where, errors) {
+  const abs = path.resolve(root, file);
+  const rel = path.relative(root, abs).split(path.sep).join('/');
+  if (rel.startsWith('..') || path.isAbsolute(rel)) { errors.push(where + ': リポジトリ外のファイルは引用できません: ' + file); return null; }
+  let buf;
+  try { buf = fs.readFileSync(abs); } catch { errors.push(where + ': ファイルを読めません: ' + file); return null; }
+  if (buf.subarray(0, 8000).includes(0)) { errors.push(where + ': バイナリファイルは引用できません: ' + file); return null; }
   const lines = buf.toString('utf8').replace(/\n$/, '').split('\n');
-  const m = ref.lines.match(/^(\d+)(?:-(\d+))?$/);
+  const m = String(linesSpec || '').match(/^(\d+)(?:-(\d+))?$/);
+  if (!m) { errors.push(where + ': data-lines は "17-25" または "17" の形です: ' + file + ' ' + linesSpec); return null; }
   const start = Number(m[1]);
-  let end = m[2] ? Number(m[2]) : start;
-  if (start < 1 || start > lines.length) die('codeRefs: 開始行が範囲外です（' + ref.file + ' は ' + lines.length + ' 行）: ' + ref.lines);
-  if (end < start) die('codeRefs: 行範囲が逆転しています: ' + ref.file + ':' + ref.lines);
-  if (end > lines.length) {
-    warnings.push('codeRefs: 終了行をファイル末尾に丸めました（' + ref.file + ':' + ref.lines + ' → ' + lines.length + '）');
-    end = lines.length;
+  const end = Math.min(m[2] ? Number(m[2]) : start, lines.length);
+  if (start < 1 || start > lines.length || end < start) { errors.push(where + ': 行範囲が不正です（' + file + ' は ' + lines.length + ' 行）: ' + linesSpec); return null; }
+  if (end - start + 1 > CODE_MAX_LINES) { errors.push(where + ': 1件あたり ' + CODE_MAX_LINES + ' 行までです: ' + file + ':' + linesSpec); return null; }
+  return { rel, start, end, code: lines.slice(start - 1, end).join('\n') };
+}
+
+/** 断片 HTML を検査し、部品（wt-diff / wt-code）を描画用に整える。 */
+function processFragment(html, where, ctx) {
+  const { errors, warnings, root, byPath, readPatch, decisions } = ctx;
+  let out = html.replace(/(<pre\b[^>]*\bclass\s*=\s*["'][^"']*\bwt-diff\b[^"']*["'][^>]*>)([\s\S]*?)<\/pre>/g, (all, open, raw) => {
+    const file = attr(open, 'data-file');
+    const f = file && byPath.get(file);
+    if (!f) { errors.push(where + ': wt-diff の data-file が差分のファイルではありません: ' + file); return all; }
+    const patch = readPatch(f);
+    if (patch) checkDiffExcerpt(file, raw, patch, where, errors);
+    return open + escHtml(unescHtml(raw).replace(/^\n/, '')) + '</pre>';
+  });
+  out = out.replace(/(<pre\b[^>]*\bclass\s*=\s*["'][^"']*\bwt-code\b[^"']*["'][^>]*>)([\s\S]*?)<\/pre>/g, (all, open) => {
+    const r = extractCode(root, attr(open, 'data-file'), attr(open, 'data-lines'), where, errors);
+    if (!r) return all;
+    return open.replace(/>$/, ' data-start="' + r.start + '">') + escHtml(r.code) + '</pre>';
+  });
+  for (const m of out.matchAll(/<[a-z]+\b[^>]*\bclass\s*=\s*["'][^"']*\bwt-decision\b[^"']*["'][^>]*>/g)) {
+    const id = attr(m[0], 'data-id'), title = attr(m[0], 'data-title');
+    if (!id || !title) errors.push(where + ': wt-decision には data-id と data-title が必要です: ' + m[0].slice(0, 120));
+    else if (decisions.has(id)) errors.push(where + ': wt-decision の data-id が重複しています: ' + id);
+    else decisions.set(id, title);
   }
-  if (end - start + 1 > CODEREF_MAX_LINES) {
-    die('codeRefs: 1件あたり ' + CODEREF_MAX_LINES + ' 行までです（' + ref.file + ':' + ref.lines + ' は ' + (end - start + 1) + ' 行）');
+  if (/<script\b/i.test(out)) warnings.push(where + ': 断片に <script> があります（ページ全体の動作を壊しうるので外してください）');
+  const text = out.replace(/<[^>]+>/g, ' ');
+  for (const m of text.matchAll(/(?:^|[\s(（"'`])((?:\/home|\/Users|\/tmp|\/var\/folders|[A-Z]:\\\\Users)[^\s)）"'`<]*)/g)) {
+    warnings.push(where + ': リポジトリ外のパスが本文にあります（読み手の環境では辿れません）: ' + m[1]);
   }
-  if (changedPaths.has(rel)) {
-    warnings.push('codeRefs: 変更対象ファイルからの引用です（' + ref.file + '）。変更点はファイル行の diff が示すので、背景に必要かを確認してください');
-  }
-  return { file: rel, caption: ref.caption, startLine: start, endLine: end, code: lines.slice(start - 1, end).join('\n') };
+  return out;
 }
 
 function cmdRender(opts) {
   for (const k of ['data', 'map', 'out']) if (!opts[k]) die('render には --' + k + ' が必要です');
-  const data = JSON.parse(fs.readFileSync(opts.data, 'utf8'));
+  const dataPath = path.resolve(opts.data);
+  const dataDir = path.dirname(dataPath);
+  const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
   const map = JSON.parse(fs.readFileSync(opts.map, 'utf8'));
   const mapDir = path.dirname(path.resolve(opts.map));
   const tplPath = opts.template || path.join(SCRIPT_DIR, '..', 'assets', 'template.html');
   const tpl = fs.readFileSync(tplPath, 'utf8');
-  if (!/\/\*__WALKTHROUGH_DATA__\*\//.test(tpl)) die('テンプレートにデータ注入プレースホルダが見つかりません: ' + tplPath);
+  if (!/\/\*__WALKTHROUGH_DATA__\*\//.test(tpl) || !tpl.includes('<!--__WALKTHROUGH_BODY__-->')) {
+    die('テンプレートに注入プレースホルダが見つかりません: ' + tplPath);
+  }
 
-  const { errors, warnings } = validateData(data);
-  if (errors.length) die('data.json の検証エラー:\n  - ' + errors.join('\n  - '));
+  const dataErrors = validateData(data);
+  if (dataErrors.length) die('data.json の検証エラー:\n  - ' + dataErrors.join('\n  - '));
 
+  const errors = [], warnings = [];
   const byPath = new Map(map.files.map(f => [f.path, f]));
   const readPatch = f => (f && f.patch) ? fs.readFileSync(path.join(mapDir, f.patch), 'utf8') : null;
+  const readFragment = (p, where) => {
+    try { return fs.readFileSync(path.resolve(dataDir, p), 'utf8'); }
+    catch { errors.push(where + ': 断片 HTML を読めません: ' + p); return ''; }
+  };
+  const decisions = new Map();
+  const ctx = { errors, warnings, root: map.root, byPath, readPatch, decisions };
 
-  // 完全性検査: 変更された全ファイルがユニットかノイズ棚に割り当てられているか
+  // 完全性検査: 変更された全ファイルがユニットか機械的な変更に割り当てられているか
   const claimed = new Map();
-  for (const u of data.units) for (const f of u.files) if (!claimed.has(f.path)) claimed.set(f.path, u.id);
-  for (const g of data.noise || []) {
-    for (const f of g.files || []) {
-      const p = typeof f === 'string' ? f : f.path;
-      if (!claimed.has(p)) claimed.set(p, 'noise');
-    }
-  }
+  for (const u of data.units) for (const p of u.files) if (!claimed.has(p)) claimed.set(p, u.id);
+  for (const g of data.mechanical || []) for (const p of g.files) if (!claimed.has(p)) claimed.set(p, 'mechanical');
+  for (const p of claimed.keys()) if (!byPath.has(p)) warnings.push('割り当てられたファイルが差分に存在しません（パスの誤記?）: ' + p);
   const unclaimed = map.files.map(f => f.path).filter(p => !claimed.has(p));
-  const unknownClaims = [...claimed.keys()].filter(p => !byPath.has(p));
-  for (const p of unknownClaims) warnings.push('割り当てられたファイルが差分に存在しません（パスの誤記?）: ' + p);
   if (unclaimed.length) {
     if (!opts['allow-uncovered']) {
-      die('どのユニット・ノイズ棚にも割り当てられていない変更ファイルがあります:\n  - ' + unclaimed.join('\n  - ') +
-        '\nユニットまたはノイズ棚に割り当てて再実行してください（暫定回避: --allow-uncovered。その場合「未分類」グループとして明示されます）');
+      die('どのユニットにも機械的な変更にも割り当てられていない変更ファイルがあります:\n  - ' + unclaimed.join('\n  - ') +
+        '\n割り当てて再実行してください（暫定回避: --allow-uncovered。その場合「未分類の変更」として明示されます）');
     }
-    data.noise = data.noise || [];
-    data.noise.push({
-      name: '未分類の変更（自動追加）',
-      sub: unclaimed.length + ' ファイル',
-      reason: '分析でどのユニットにも割り当てられなかったファイル。内容は未確認のため必ず目を通してください',
-      files: unclaimed,
-    });
-    warnings.push('未割り当ての ' + unclaimed.length + ' ファイルを「未分類の変更」グループとしてノイズ棚に追加しました');
+    data.mechanical = data.mechanical || [];
+    data.mechanical.push({ reason: '未分類の変更（自動追加）。分析でどのユニットにも割り当てられなかったファイルで、内容は未確認', files: unclaimed });
+    warnings.push('未割り当ての ' + unclaimed.length + ' ファイルを「未分類の変更」として補足に追加しました');
   }
 
-  // ファイル行への充填（モデルによる転記を排除する）: 統計・diff 本文・そのファイルに載るポイント番号
-  const changedPaths = new Set(map.files.map(f => f.path));
-  for (const u of data.units) {
-    const pointNos = new Map();
-    for (const p of u.points) {
-      const paths = new Set([p.file, ...(p.diffs || []).map(d => d.file)]
-        .filter(x => typeof x === 'string').map(x => x.replace(/:\d+$/, '')));
-      for (const q of paths) {
-        if (!pointNos.has(q)) pointNos.set(q, []);
-        if (!pointNos.get(q).includes(p.no)) pointNos.get(q).push(p.no);
-      }
-    }
-    u.files = u.files.map((row, i) => {
-      const out = { ...row, rowId: u.id + '-f' + (i + 1), points: (pointNos.get(row.path) || []).sort((a, b) => a - b) };
-      const f = byPath.get(row.path);
-      if (!f) return { ...out, diff: '', diffNote: '差分に存在しないパス（要確認）' };
-      Object.assign(out, { status: f.status, binary: f.binary, adds: f.adds, dels: f.dels });
-      if (f.binary) return { ...out, diff: '', diffNote: 'バイナリファイルのため diff なし' };
-      const patch = readPatch(f);
-      if (!patch) return { ...out, diff: '', diffNote: f.note || 'diff を取得できませんでした' };
-      const t = truncatePatch(patch, FULLDIFF_MAX_LINES);
-      return { ...out, diff: t.diff, diffNote: t.note || undefined };
-    });
-    if (u.codeRefs) u.codeRefs = u.codeRefs.map(r => extractCodeRef(map.root, r, changedPaths, warnings));
-  }
-
-  // ノイズ棚: ファイル統計の付与と、小さなグループへの diff 添付
-  for (const g of data.noise || []) {
-    if (!g.files) continue;
-    g.files = g.files.map(f => {
-      const p = typeof f === 'string' ? f : f.path;
-      const m = byPath.get(p);
-      return m ? { path: p, adds: m.adds, dels: m.dels, binary: m.binary } : { path: p };
-    });
-    const total = g.files.reduce((s, f) => s + (f.adds || 0) + (f.dels || 0), 0);
-    if (!g.diffs && total > 0 && total <= NOISE_DIFF_MAX_LINES) {
-      g.diffs = g.files
-        .map(f => byPath.get(f.path))
-        .filter(m => m && !m.binary && m.patch)
-        .map(m => {
-          const t = truncatePatch(readPatch(m), 200);
-          return { file: m.path, diff: t.diff, note: t.note || undefined };
-        });
-    }
-  }
-
-  // メタ情報の確定（統計は map を唯一の出所とする）
-  const noisePaths = new Set();
-  for (const g of data.noise || []) for (const f of g.files || []) noisePaths.add(typeof f === 'string' ? f : f.path);
-  data.meta.stats = {
-    files: map.totals.files,
-    adds: map.totals.adds,
-    dels: map.totals.dels,
-    noiseFiles: noisePaths.size,
+  const fileStat = p => {
+    const f = byPath.get(p);
+    if (!f) return '';
+    return f.binary ? 'バイナリ' : '+' + f.adds + ' −' + f.dels;
   };
-  data.meta.target = data.meta.target || map.target.label;
-  data.meta.command = data.meta.command || ('/review-walkthrough ' + map.target.spec);
-  if (!data.meta.generated) {
-    const d = new Date(), pad = n => String(n).padStart(2, '0');
-    data.meta.generated = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-  }
+  const fullDiff = p => {
+    const f = byPath.get(p);
+    if (!f) return '<p class="wt-muted">差分に存在しないパス（要確認）</p>';
+    if (f.binary) return '<p class="wt-muted">バイナリファイルのため diff なし</p>';
+    const patch = readPatch(f);
+    if (!patch) return '<p class="wt-muted">' + escHtml(f.note || 'diff を取得できませんでした') + '</p>';
+    const t = truncatePatch(patch, FULLDIFF_MAX_LINES);
+    return '<pre class="wt-diff" data-file="' + escHtml(p) + '" data-full="1">' + escHtml(t.diff) + '</pre>' +
+      (t.note ? '<p class="wt-muted">' + escHtml(t.note) + '</p>' : '');
+  };
 
-  const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const html = tpl.replace(/\/\*__WALKTHROUGH_DATA__\*\/[\s\S]*?\/\*__WALKTHROUGH_DATA_END__\*\//, () => json);
+  // 本文の組み立て
+  const body = [];
+  body.push('<section id="overview" class="wt-section"><h2>全体像</h2>' + processFragment(readFragment(data.overview, 'overview'), 'overview', ctx) + '</section>');
+  body.push('<nav class="wt-unitlist" aria-label="ユニット"><h2>ユニット（読む順）</h2><ol>' + data.units.map(u =>
+    '<li><a href="#' + escHtml(u.id) + '"><span class="wt-ul-title">' + escHtml(u.title) + '</span>' +
+    (u.summary ? '<span class="wt-ul-sum">' + escHtml(u.summary) + '</span>' : '') +
+    '<span class="wt-ul-meta" data-unit-meta="' + escHtml(u.id) + '">' + u.files.length + ' ファイル</span></a></li>').join('') +
+    '</ol></nav>');
+  data.units.forEach((u, i) => {
+    const frag = processFragment(readFragment(u.html, u.id), u.id, ctx);
+    body.push('<section id="' + escHtml(u.id) + '" class="wt-section wt-unit" data-unit="' + escHtml(u.id) + '">' +
+      '<header class="wt-unit-head"><div class="wt-kicker">ユニット ' + (i + 1) + '</div><h2>' + escHtml(u.title) + '</h2></header>' +
+      frag +
+      '<details class="wt-fold wt-fulldiff"><summary>このユニットの全 diff（' + u.files.length + ' ファイル）</summary>' +
+      u.files.map(p => '<details class="wt-fold"><summary><code>' + escHtml(p) + '</code> <span class="wt-muted">' + fileStat(p) + '</span></summary>' + fullDiff(p) + '</details>').join('') +
+      '</details>' +
+      '<div class="wt-unit-comment"><textarea class="u-comment" data-unit="' + escHtml(u.id) + '" rows="2" placeholder="このユニットへのコメント（判断の分岐点以外への指摘）"></textarea></div>' +
+      '</section>');
+  });
+  const supp = [];
+  if (data.supplement) supp.push(processFragment(readFragment(data.supplement, 'supplement'), 'supplement', ctx));
+  if (data.mechanical && data.mechanical.length) {
+    supp.push('<h3>機械的な変更</h3><p class="wt-muted">説明が要らないと判断した変更です。分類が誤っていると、実質的な変更がここに紛れます。</p>' +
+      data.mechanical.map(g => {
+        const total = g.files.reduce((s, p) => { const f = byPath.get(p); return s + (f ? f.adds + f.dels : 0); }, 0);
+        return '<details class="wt-fold"><summary>' + escHtml(g.reason) + ' <span class="wt-muted">' + g.files.length + ' ファイル</span></summary>' +
+          '<ul>' + g.files.map(p => '<li><code>' + escHtml(p) + '</code> <span class="wt-muted">' + fileStat(p) + '</span></li>').join('') + '</ul>' +
+          (total <= MECHANICAL_DIFF_MAX_LINES ? g.files.map(fullDiff).join('') : '') + '</details>';
+      }).join(''));
+  }
+  if (supp.length) body.push('<section id="supplement" class="wt-section"><h2>補足</h2>' + supp.join('') + '</section>');
+
+  if (errors.length) die('断片 HTML の検査エラー:\n  - ' + errors.join('\n  - '));
+
+  // メタ情報（統計は map を唯一の出所とする）
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const meta = {
+    title: data.meta.title,
+    note: data.meta.note || '',
+    target: data.meta.target || map.target.label,
+    command: '/review-walkthrough ' + map.target.spec,
+    generated: data.meta.generated || (d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())),
+    stats: { files: map.totals.files, adds: map.totals.adds, dels: map.totals.dels },
+    units: data.units.map(u => ({ id: u.id, title: u.title })),
+  };
+  const bodyHtml = body.join('\n');
+  fs.writeFileSync(path.join(dataDir, 'body.html'), bodyHtml);
+  const json = JSON.stringify(meta).replace(/</g, '\\u003c');
+  const html = tpl
+    .replace(/\/\*__WALKTHROUGH_DATA__\*\/[\s\S]*?\/\*__WALKTHROUGH_DATA_END__\*\//, () => json)
+    .replace('<!--__WALKTHROUGH_BODY__-->', () => bodyHtml);
   fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
   fs.writeFileSync(opts.out, html);
 
-  const points = data.units.reduce((s, u) => s + u.points.length, 0);
-  const backgrounds = data.units.filter(u => u.background).length;
-  const codeRefs = data.units.reduce((s, u) => s + (u.codeRefs || []).length, 0);
+  const mech = (data.mechanical || []).reduce((s, g) => s + g.files.length, 0);
   console.log('[review-walkthrough] 出力: ' + opts.out + '（' + Math.round(html.length / 1024) + 'KB）');
-  console.log('ユニット ' + data.units.length + '（背景 ' + backgrounds + ' ・ コード引用 ' + codeRefs + '）' +
-    ' ・ 重要ポイント ' + points + ' ・ ノイズ棚 ' + noisePaths.size + ' ファイル');
+  console.log('ユニット ' + data.units.length + ' ・ 判断の分岐点 ' + decisions.size + ' ・ 機械的な変更 ' + mech + ' ファイル');
+  console.log('組み立てた本文: ' + path.join(dataDir, 'body.html'));
   for (const w of warnings) warnOut(w);
 }
 

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: review-response-means-vs-caller-rule
+runs: 3
+context:
+  scaffold_script: scaffold.sh

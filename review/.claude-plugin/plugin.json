@@ -1,19 +1,13 @@
 {
   "name": "review",
-  "version": "0.18.0",
-  "description": "コードレビュー・セキュリティレビュー・フレームワーク準拠監査と監査結果の対応管理などのレビュースキルを集約するプラグイン",
+  "version": "0.22.28",
+  "description": "コードレビュー・セキュリティレビュー・フレームワーク準拠監査と監査結果の対応管理などのレビュースキルを集約するプラグイン（最小構成の実験版）",
   "agents": [
-    "./agents/quality-review-correctness.md",
-    "./agents/quality-review-design.md",
-    "./agents/quality-review-performance.md",
+    "./agents/reviewer.md",
     "./agents/quality-fix-implementer.md",
-    "./agents/security-review-injection.md",
-    "./agents/security-review-access-control.md",
-    "./agents/security-review-data-protection.md",
-    "./agents/security-review-logic-abuse.md",
-    "./agents/framework-auditor.md",
-    "./agents/test-gap-auditor.md",
-    "./agents/test-quality-auditor.md",
-    "./agents/walkthrough-unit-analyst.md"
+    "./agents/walkthrough-unit-analyst.md",
+    "./agents/test-quality-baseline-runner.md",
+    "./agents/test-quality-surveyor.md",
+    "./agents/ideal-designer.md"
   ]
 }

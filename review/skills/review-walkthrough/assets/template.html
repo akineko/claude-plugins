@@ -12,13 +12,14 @@ try {
 } catch (e) { document.documentElement.dataset.theme = 'light'; }
 </script>
 <style>
+/* 色の変数は断片（全体像・ユニット・補足）からも使う。断片の独自スタイルもこの変数で色を決める */
 :root[data-theme="light"] {
   --bg:#f4f6f9; --panel:#ffffff; --panel2:#f9fafc; --fg:#1d2433; --muted:#5c6675;
   --border:#e2e7ef; --accent:#2f6bde; --accent-fg:#ffffff;
   --code-bg:#f8fafc; --code-fg:#1f2937; --ln:#9aa5b5;
   --add-bg:#e7f8ec; --del-bg:#fdebe9; --hunk-bg:#edf3fd; --hunk-fg:#4a5a75;
   --sx-k:#a626a4; --sx-s:#428a4c; --sx-n:#986801; --sx-c:#9aa0a8; --sx-f:#3565c9; --sx-t:#b0851f;
-  --ok:#188a42; --fix:#d13438; --q:#c47b0a;
+  --ok:#188a42; --fix:#d13438; --q:#c47b0a; --warn-bg:#fff6e8;
   --shadow:0 1px 3px rgba(20,30,50,.07);
 }
 :root[data-theme="dark"] {
@@ -27,7 +28,7 @@ try {
   --code-bg:#10151d; --code-fg:#d5dce6; --ln:#57637a;
   --add-bg:rgba(63,185,80,.16); --del-bg:rgba(248,81,73,.15); --hunk-bg:rgba(88,140,235,.14); --hunk-fg:#93a7c8;
   --sx-k:#c678dd; --sx-s:#98c379; --sx-n:#d19a66; --sx-c:#69707d; --sx-f:#61afef; --sx-t:#e0c068;
-  --ok:#3fb950; --fix:#f47067; --q:#e0a13e;
+  --ok:#3fb950; --fix:#f47067; --q:#e0a13e; --warn-bg:#2e2516;
   --shadow:0 1px 3px rgba(0,0,0,.4);
 }
 * { box-sizing:border-box; }
@@ -35,37 +36,28 @@ html { scroll-behavior:smooth; }
 body {
   margin:0; background:var(--bg); color:var(--fg);
   font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;
-  font-size:15px; line-height:1.75;
+  font-size:15.5px; line-height:1.8;
 }
 code, pre, .mono { font-family:ui-monospace,"SFMono-Regular","Cascadia Code",Consolas,"BIZ UDGothic",monospace; }
-p { margin:.5em 0; }
-h2 { font-size:20px; margin:0 0 6px; line-height:1.4; }
 button { font:inherit; cursor:pointer; }
-.muted { color:var(--muted); }
 
-/* ---- topbar ---- */
+/* ---- 骨格 ---- */
 .topbar { position:sticky; top:0; z-index:40; background:var(--panel); border-bottom:1px solid var(--border); }
 .topbar-in { max-width:1440px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:16px; }
 .tb-brand { font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--accent); border:1px solid var(--accent); border-radius:5px; padding:2px 7px; white-space:nowrap; }
 .tb-title { min-width:0; flex:1; }
 .tb-title h1 { font-size:15.5px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tb-meta { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.tb-meta code { font-size:11.5px; background:var(--panel2); border:1px solid var(--border); border-radius:4px; padding:0 5px; }
+.tb-meta code { font-size:11.5px; }
 .tb-actions { display:flex; gap:8px; align-items:center; }
 .btn { background:var(--panel); color:var(--fg); border:1px solid var(--border); border-radius:7px; padding:6px 12px; font-size:13px; }
 .btn:hover { border-color:var(--accent); color:var(--accent); }
 .btn-primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); font-weight:600; }
 .btn-primary:hover { color:var(--accent-fg); opacity:.9; }
-
-/* ---- layout ---- */
-.layout { max-width:1440px; margin:0 auto; display:grid; grid-template-columns:300px minmax(0,1fr); }
+.layout { max-width:1440px; margin:0 auto; display:grid; grid-template-columns:280px minmax(0,1fr); }
 .sidebar { position:sticky; top:55px; height:calc(100vh - 55px); overflow-y:auto; padding:18px 14px 24px; border-right:1px solid var(--border); font-size:13px; }
-main { padding:22px 36px 80px; max-width:1010px; min-width:0; }
+main { padding:24px 40px 80px; max-width:1040px; min-width:0; }
 @media (max-width:980px) { .layout { display:block; } .sidebar { display:none; } main { padding:16px; } }
-section { scroll-margin-top:70px; }
-.unit, #noise, #general { margin-top:44px; }
-
-/* ---- sidebar ---- */
 .sb-h { font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--muted); margin:16px 4px 6px; }
 .progress-wrap { background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:10px 12px; }
 .progress-bar { height:6px; border-radius:3px; background:var(--border); overflow:hidden; margin:6px 0 8px; }
@@ -75,156 +67,111 @@ section { scroll-margin-top:70px; }
 .toc a { display:block; color:var(--fg); text-decoration:none; padding:4px 8px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .toc a:hover { background:var(--panel2); }
 .toc a.current { background:var(--panel2); color:var(--accent); font-weight:600; }
-.toc .t-unit { font-weight:600; margin-top:4px; }
-.toc .t-point { padding-left:22px; position:relative; color:var(--muted); font-size:12.5px; }
-.toc .t-point::before { content:""; position:absolute; left:9px; top:50%; transform:translateY(-50%); width:7px; height:7px; border-radius:50%; background:var(--border); }
-.toc .t-point.st-ok::before { background:var(--ok); }
-.toc .t-point.st-fix::before { background:var(--fix); }
-.toc .t-point.st-q::before { background:var(--q); }
+.toc .t-sec { font-weight:600; margin-top:4px; }
+.toc .t-dec { padding-left:22px; position:relative; color:var(--muted); font-size:12.5px; }
+.toc .t-dec::before { content:""; position:absolute; left:9px; top:50%; transform:translateY(-50%); width:7px; height:7px; border-radius:50%; background:var(--border); }
+.toc .t-dec.st-ok::before { background:var(--ok); } .toc .t-dec.st-fix::before { background:var(--fix); } .toc .t-dec.st-q::before { background:var(--q); }
 .sb-note { color:var(--muted); font-size:11.5px; margin-top:14px; line-height:1.6; }
 .sidebar .btn-primary { width:100%; margin-top:14px; }
+.errband { background:#fde8e8; color:#b42323; padding:10px 16px; font-size:13px; }
+.wt-head .stats { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 0; font-size:13px; color:var(--muted); }
+.wt-head .note { background:var(--hunk-bg); color:var(--hunk-fg); border-radius:8px; padding:6px 12px; font-size:13px; margin-top:10px; }
 
-/* ---- overview ---- */
-.noteband { background:var(--hunk-bg); color:var(--hunk-fg); border:1px dashed var(--border); border-radius:8px; padding:6px 12px; font-size:12.5px; margin-bottom:18px; }
-.stats { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 20px; }
-.stat { background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:8px 14px; box-shadow:var(--shadow); }
-.stat b { font-size:17px; display:block; line-height:1.3; }
-.stat span { font-size:11.5px; color:var(--muted); }
-.stat .add { color:var(--ok); } .stat .del { color:var(--fix); }
-.unit-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin:16px 0; }
-.ucard { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:13px 15px; text-decoration:none; color:var(--fg); box-shadow:var(--shadow); display:block; }
-.ucard:hover { border-color:var(--accent); }
-.ucard .no { font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.05em; }
-.ucard h3 { margin:2px 0 6px; font-size:14.5px; line-height:1.45; }
-.ucard p { margin:0 0 8px; font-size:12.5px; color:var(--muted); line-height:1.6; }
-.ucard .nums { font-family:ui-monospace,monospace; font-size:11.5px; }
-.ucard .chips { display:flex; gap:5px; flex-wrap:wrap; }
-.howto { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin-top:18px; font-size:13.5px; }
-.howto ul { margin:8px 0 0; padding-left:20px; }
-.howto li { margin:4px 0; }
+/* ---- 節 ---- */
+.wt-section { margin-top:56px; scroll-margin-top:70px; }
+.wt-section:first-child { margin-top:8px; }
+.wt-section h2 { font-size:22px; line-height:1.45; margin:0 0 14px; padding-top:10px; border-top:2px solid var(--fg); }
+.wt-section h3 { font-size:17.5px; line-height:1.5; margin:32px 0 10px; }
+.wt-section h4 { font-size:15.5px; margin:22px 0 6px; }
+.wt-section p { margin:.6em 0; max-width:46em; }
+.wt-section ul, .wt-section ol { padding-left:1.4em; max-width:46em; }
+.wt-section li { margin:4px 0; }
+.wt-section code { font-size:.88em; background:var(--panel2); border:1px solid var(--border); border-radius:4px; padding:0 4px; overflow-wrap:anywhere; }
+.wt-section table { border-collapse:collapse; font-size:14px; margin:12px 0; background:var(--panel); }
+.wt-section th, .wt-section td { border-bottom:1px solid var(--border); padding:7px 12px; text-align:left; vertical-align:top; }
+.wt-section th { color:var(--muted); font-size:12.5px; }
+.wt-unit-head h2 { border-top:none; padding-top:0; }
+.wt-kicker { font-size:11.5px; font-weight:700; letter-spacing:.06em; color:var(--accent); border-top:2px solid var(--fg); padding-top:10px; }
+.wt-muted { color:var(--muted); font-size:13px; }
 
-/* ---- badges / chips ---- */
-.badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:20px; white-space:nowrap;
-  background:color-mix(in srgb, var(--k) 13%, transparent); color:var(--k); border:1px solid color-mix(in srgb, var(--k) 38%, transparent); }
-.badge.sm { font-size:10px; padding:1px 7px; }
-.kd { --k:#8b5cf6; } .ke { --k:#0e97d5; } .ki { --k:#d98a0b; } .kg { --k:#0fa573; } .kr { --k:#e5484d; } .kc { --k:#7c8aa0; }
-:root[data-theme="dark"] .kd { --k:#a78bfa; } :root[data-theme="dark"] .ke { --k:#4cc2f1; }
-:root[data-theme="dark"] .ki { --k:#e8a33d; } :root[data-theme="dark"] .kg { --k:#34d399; }
-:root[data-theme="dark"] .kr { --k:#f2555a; } :root[data-theme="dark"] .kc { --k:#93a3b8; }
-.chip { display:inline-block; font-size:10.5px; font-weight:700; border-radius:4px; padding:1px 6px; margin-right:6px; vertical-align:1px; }
-.src-conv { background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
-.src-doc { background:color-mix(in srgb, var(--ok) 14%, transparent); color:var(--ok); }
-.src-inf { background:color-mix(in srgb, var(--q) 16%, transparent); color:var(--q); }
+/* ---- ユニットの一覧（1行1ユニット） ---- */
+.wt-unitlist { margin-top:40px; }
+.wt-unitlist h2 { font-size:15px; color:var(--muted); margin:0 0 8px; }
+.wt-unitlist ol { list-style:none; padding:0; margin:0; border:1px solid var(--border); border-radius:10px; background:var(--panel); counter-reset:u; }
+.wt-unitlist li { border-bottom:1px solid var(--border); counter-increment:u; }
+.wt-unitlist li:last-child { border-bottom:none; }
+.wt-unitlist a { display:grid; grid-template-columns:2.2em 1fr auto; gap:0 12px; padding:10px 14px; color:var(--fg); text-decoration:none; }
+.wt-unitlist a::before { content:counter(u); color:var(--muted); font-weight:700; grid-row:span 2; }
+.wt-unitlist a:hover { background:var(--panel2); }
+.wt-ul-title { font-weight:600; }
+.wt-ul-sum { grid-column:2; color:var(--muted); font-size:13.5px; }
+.wt-ul-meta { grid-column:3; grid-row:1; color:var(--muted); font-size:12px; white-space:nowrap; }
 
-/* ---- unit ---- */
-.u-head { border-bottom:2px solid var(--border); padding-bottom:12px; margin-bottom:16px; }
-.u-kicker { font-size:11.5px; font-weight:700; letter-spacing:.06em; color:var(--accent); }
-.u-goal { color:var(--muted); margin:2px 0 0; }
-.u-meta { font-size:13px; margin:12px 0 0; }
-.u-meta b { color:var(--muted); font-weight:600; margin-right:4px; }
-.u-review { margin-top:14px; }
-.u-sub { font-size:11.5px; font-weight:700; letter-spacing:.06em; color:var(--muted); margin:20px 0 6px; }
-.u-sub span { font-weight:400; letter-spacing:0; }
-
-/* ---- unit: 背景（判断に必要な仕組み） ---- */
-.u-bg { background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:10px; padding:12px 18px 14px; margin:14px 0 0; }
-.u-bg > :first-child { margin-top:0; }
-.u-bg > :last-child { margin-bottom:0; }
-.u-bg .codeblock { background:var(--code-bg); }
-
-/* ---- unit: ファイル表（行＝そのファイルの diff） ---- */
-.filelist { border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--panel); }
-details.frow { border-bottom:1px solid var(--border); scroll-margin-top:70px; }
-details.frow:last-child { border-bottom:none; }
-details.frow > summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:8px 14px; list-style:none; cursor:pointer; }
-details.frow > summary::-webkit-details-marker { display:none; }
-details.frow > summary::before { content:"▸"; flex:none; width:10px; font-size:11px; color:var(--muted); transition:transform .15s; }
-details.frow[open] > summary::before { transform:rotate(90deg); }
-details.frow > summary:hover { background:var(--panel2); }
-details.frow[open] > summary { background:var(--panel2); border-bottom:1px solid var(--border); }
-.fno { flex:none; min-width:13px; font-size:11px; font-weight:700; color:var(--muted); }
-.fpath { font-size:12.5px; word-break:break-all; }
-.fst { font-size:10px; font-weight:700; color:var(--muted); border:1px solid var(--border); border-radius:3px; padding:0 4px; }
-.fdelta { margin-left:auto; flex:none; font-family:ui-monospace,monospace; font-size:11.5px; white-space:nowrap; }
-.fdelta .add { color:var(--ok); } .fdelta .del { color:var(--fix); }
-.fpts { display:flex; flex:none; gap:4px; }
-.pref { font-size:10.5px; font-weight:700; color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0 5px; cursor:pointer; }
-.pref:hover { background:var(--accent); color:var(--accent-fg); }
-.frole { flex-basis:100%; margin-left:20px; font-size:12.8px; line-height:1.65; color:var(--muted); }
-.frole .fnote { font-size:11.5px; }
-.frow-body { padding:10px 14px 12px; background:var(--panel2); }
-.frow-body > .codeblock { margin:0; }
-.loc-diff { font-size:11.5px; color:var(--accent); background:var(--panel2); border:1px solid var(--border); border-radius:5px; padding:1px 8px; margin-left:6px; cursor:pointer; }
-.loc-diff:hover { border-color:var(--accent); }
-
-/* ---- point card ---- */
-.point { background:var(--panel); border:1px solid var(--border); border-radius:11px; box-shadow:var(--shadow); padding:15px 18px 13px; margin:16px 0; }
-.p-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:4px; }
-.p-no { font-size:11.5px; font-weight:700; color:var(--muted); }
-.p-head h4 { margin:0; font-size:15.5px; line-height:1.5; flex:1; min-width:200px; }
-.p-loc { margin:0 0 8px; }
-.loc { font-size:12px; color:var(--muted); background:var(--panel2); border:1px solid var(--border); border-radius:5px; padding:1px 8px; cursor:pointer; }
-.loc:hover { color:var(--accent); border-color:var(--accent); }
-.p-facts { display:grid; grid-template-columns:104px 1fr; gap:5px 14px; margin:10px 0; font-size:13.8px; }
-.p-facts dt { color:var(--muted); font-size:12px; font-weight:700; padding-top:2px; }
-.p-facts dd { margin:0; min-width:0; }
-.p-facts ul { margin:0; padding-left:18px; }
-.p-facts li { margin:2px 0; }
-.checks li::marker { content:"❓ "; font-size:11px; }
-@media (max-width:700px) { .p-facts { grid-template-columns:1fr; gap:2px; } .p-facts dt { padding-top:8px; } }
-
-/* ---- review controls ---- */
-.p-review { display:flex; gap:10px; margin-top:12px; align-items:flex-start; flex-wrap:wrap; }
-.status-seg { display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; flex:none; }
-.status-seg button { background:var(--panel); color:var(--muted); border:none; border-right:1px solid var(--border); padding:5px 13px; font-size:12.5px; }
-.status-seg button:last-child { border-right:none; }
-.status-seg button:hover { color:var(--fg); }
-.status-seg button.on { color:#fff; font-weight:700; }
-.status-seg button.on[data-v="none"] { background:var(--muted); }
-.status-seg button.on[data-v="ok"] { background:var(--ok); }
-.status-seg button.on[data-v="fix"] { background:var(--fix); }
-.status-seg button.on[data-v="q"] { background:var(--q); }
-textarea { width:100%; background:var(--panel2); color:var(--fg); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font:inherit; font-size:13px; line-height:1.6; resize:vertical; min-height:38px; }
-textarea:focus { outline:none; border-color:var(--accent); }
-.p-review textarea { flex:1; min-width:240px; }
-
-/* ---- code / diff ---- */
-.codeblock { border:1px solid var(--border); border-radius:9px; overflow:hidden; margin:10px 0; background:var(--code-bg); }
+/* ---- 部品（断片から使う） ---- */
+/* 図: <figure class="wt-fig"> の中にインライン <svg>。<figcaption> は任意 */
+.wt-fig { margin:18px 0; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; overflow:auto; }
+.wt-fig figcaption { color:var(--muted); font-size:13px; margin-top:8px; }
+.wt-fig svg { display:block; max-width:100%; height:auto; margin:0 auto; }
+.wt-fig svg text { fill:var(--fg); font-family:inherit; }
+.wt-fig svg .title { font-weight:700; }
+.wt-fig svg .small { fill:var(--muted); font-size:13px; }
+.wt-fig svg .box { fill:var(--panel2); stroke:var(--border); stroke-width:1.5; }
+.wt-fig svg .box-accent { fill:var(--panel2); stroke:var(--accent); stroke-width:1.8; }
+.wt-fig svg .box-ok { fill:color-mix(in srgb, var(--ok) 12%, var(--panel)); stroke:var(--ok); stroke-width:1.5; }
+.wt-fig svg .box-warn { fill:color-mix(in srgb, var(--q) 12%, var(--panel)); stroke:var(--q); stroke-width:1.5; }
+.wt-fig svg .box-end { fill:color-mix(in srgb, var(--fix) 12%, var(--panel)); stroke:var(--fix); stroke-width:1.5; }
+.wt-fig svg .edge { fill:none; stroke:var(--muted); stroke-width:1.6; }
+.wt-fig svg .edge-accent { fill:none; stroke:var(--accent); stroke-width:1.8; }
+.wt-fig svg .edge-end { fill:none; stroke:var(--fix); stroke-width:1.8; }
+/* diff の抜粋 / コードの引用（描画はスクリプトが行う） */
+pre.wt-diff, pre.wt-code { white-space:pre; overflow:auto; font-size:12.5px; background:var(--code-bg); border:1px solid var(--border); border-radius:9px; padding:8px 12px; }
+.codeblock { border:1px solid var(--border); border-radius:9px; overflow:hidden; margin:12px 0; background:var(--code-bg); }
 .codeblock .cap { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:5px 12px; background:var(--panel2); border-bottom:1px solid var(--border); font-size:12px; }
-.codeblock .cap code { color:var(--muted); }
+.codeblock .cap code { color:var(--muted); background:none; border:none; }
 .codeblock .lang { font-size:10px; font-weight:700; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; }
 .tblwrap { overflow-x:auto; }
-table.diff { border-collapse:collapse; width:100%; font-family:ui-monospace,"SFMono-Regular","Cascadia Code",Consolas,monospace; font-size:12.4px; line-height:1.6; color:var(--code-fg); }
-table.diff td { padding:0 4px; vertical-align:top; }
+table.diff { border-collapse:collapse; width:100%; margin:0; background:none; font-family:ui-monospace,"SFMono-Regular","Cascadia Code",Consolas,monospace; font-size:12.4px; line-height:1.6; color:var(--code-fg); }
+table.diff td { padding:0 4px; vertical-align:top; border:none; }
 td.ln { text-align:right; color:var(--ln); user-select:none; width:1%; min-width:34px; padding:0 8px; font-size:11px; }
 td.sign { user-select:none; width:1%; color:var(--muted); }
 td.code { white-space:pre; padding-right:16px; }
-tr.r-add { background:var(--add-bg); }
-tr.r-del { background:var(--del-bg); }
-tr.r-hunk { background:var(--hunk-bg); color:var(--hunk-fg); }
-tr.r-hunk td { padding:2px 8px; font-size:11px; }
+tr.r-add { background:var(--add-bg); } tr.r-del { background:var(--del-bg); }
+tr.r-hunk { background:var(--hunk-bg); color:var(--hunk-fg); } tr.r-hunk td { padding:2px 8px; font-size:11px; }
 .sx-k { color:var(--sx-k); } .sx-s { color:var(--sx-s); } .sx-n { color:var(--sx-n); }
 .sx-c { color:var(--sx-c); font-style:italic; } .sx-f { color:var(--sx-f); } .sx-t { color:var(--sx-t); }
-.block-note { font-size:12px; color:var(--muted); margin:-4px 0 10px; }
+/* 根拠（詳しく確かめたい人向けのおまけ） */
+details.wt-evidence { border:1px dashed var(--border); border-radius:9px; margin:12px 0; padding:0 14px; font-size:14px; }
+details.wt-evidence > summary { cursor:pointer; color:var(--muted); font-size:13px; padding:7px 0; }
+/* 判断の分岐点 */
+.wt-decision { border:1px solid var(--accent); border-left-width:4px; border-radius:10px; background:var(--panel); padding:12px 18px; margin:20px 0; scroll-margin-top:70px; }
+.wt-decision .wt-dec-label { font-size:11.5px; font-weight:700; color:var(--accent); letter-spacing:.05em; }
+.wt-opt { border:1px solid var(--border); border-radius:8px; padding:8px 12px; margin:8px 0; background:var(--panel2); }
+.wt-opt.chosen { border-color:var(--accent); }
+/* 「なぜ」の出所 */
+.wt-src { display:inline-block; font-size:11px; font-weight:700; border-radius:4px; padding:0 6px; margin:0 4px; vertical-align:1px; border:1px solid currentColor; }
+.wt-src[data-src="conversation"] { color:var(--accent); } .wt-src[data-src="doc"] { color:var(--ok); } .wt-src[data-src="inferred"] { color:var(--q); }
+/* 注記・段組み */
+.wt-note { background:var(--warn-bg); border-left:4px solid var(--q); border-radius:6px; padding:10px 14px; margin:14px 0; }
+.wt-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin:14px 0; }
+/* 折りたたみ */
+details.wt-fold { border:1px solid var(--border); border-radius:9px; background:var(--panel2); margin:10px 0; padding:0 14px; }
+details.wt-fold > summary { cursor:pointer; padding:8px 0; font-size:13.5px; font-weight:600; }
+details.wt-fold details.wt-fold { background:var(--panel); }
+.wt-unit-comment { margin-top:14px; }
 
-/* ---- details ---- */
-details.fold { border:1px solid var(--border); border-radius:9px; background:var(--panel2); margin:12px 0; }
-details.fold > summary { cursor:pointer; padding:9px 14px; font-size:13.5px; font-weight:600; list-style:none; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-details.fold > summary::before { content:"▸"; color:var(--muted); transition:transform .15s; }
-details.fold[open] > summary::before { transform:rotate(90deg); }
-details.fold > summary .sum-sub { font-weight:400; color:var(--muted); font-size:12px; }
-details.fold > .fold-body { padding:2px 14px 12px; }
-.fold-note { font-size:12px; color:var(--muted); }
+/* ---- レビューの入力 ---- */
+.wt-review { display:flex; gap:10px; margin-top:12px; align-items:flex-start; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:10px; }
+.status-seg { display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; flex:none; }
+.status-seg button { background:var(--panel); color:var(--muted); border:none; border-right:1px solid var(--border); padding:5px 13px; font-size:12.5px; }
+.status-seg button:last-child { border-right:none; }
+.status-seg button.on { color:#fff; font-weight:700; }
+.status-seg button.on[data-v="none"] { background:var(--muted); } .status-seg button.on[data-v="ok"] { background:var(--ok); }
+.status-seg button.on[data-v="fix"] { background:var(--fix); } .status-seg button.on[data-v="q"] { background:var(--q); }
+textarea { width:100%; background:var(--panel2); color:var(--fg); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font:inherit; font-size:13px; line-height:1.6; resize:vertical; min-height:38px; }
+textarea:focus { outline:none; border-color:var(--accent); }
+.wt-review textarea { flex:1; min-width:240px; }
 
-/* ---- noise ---- */
-#noise .lead, #general .lead { color:var(--muted); font-size:13.5px; }
-.noise-files { margin:4px 0 6px; padding-left:20px; font-size:12.5px; }
-.noise-files code { background:var(--panel2); border:1px solid var(--border); border-radius:4px; padding:0 5px; font-size:11.5px; }
-.noise-files .fstat { color:var(--muted); font-size:11px; margin-left:6px; }
-.noise-check { display:flex; gap:8px; align-items:center; margin-top:14px; font-size:13.5px; background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:10px 14px; cursor:pointer; }
-.noise-check input { width:15px; height:15px; accent-color:var(--accent); }
-
-/* ---- modal / toast ---- */
+/* ---- モーダル ---- */
 #modal { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; }
 #modal[hidden] { display:none; }
 .m-back { position:absolute; inset:0; background:rgba(8,12,20,.55); }
@@ -235,8 +182,6 @@ details.fold > .fold-body { padding:2px 14px 12px; }
 .m-panel footer { display:flex; gap:10px; padding:12px 18px; border-top:1px solid var(--border); justify-content:flex-end; }
 #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--fg); color:var(--bg); padding:7px 18px; border-radius:20px; font-size:13px; z-index:120; opacity:0; transition:opacity .2s; pointer-events:none; }
 #toast.show { opacity:1; }
-.errband { background:#fde8e8; color:#b42323; padding:10px 16px; font-size:13px; }
-
 footer.page { margin-top:60px; color:var(--muted); font-size:12px; border-top:1px solid var(--border); padding-top:14px; }
 </style>
 </head>
@@ -258,7 +203,14 @@ footer.page { margin-top:60px; color:var(--muted); font-size:12px; border-top:1p
 <div class="layout">
   <nav class="sidebar" id="sidebar"></nav>
   <main id="main">
-    <noscript><div class="errband">この資料の表示には JavaScript が必要です。</div></noscript>
+    <div class="wt-head" id="wt-head"></div>
+<!--__WALKTHROUGH_BODY__-->
+    <section id="general" class="wt-section">
+      <h2>全体コメント</h2>
+      <p class="wt-muted">特定の判断に紐づかない指摘はここへ。</p>
+      <textarea id="general-comment" rows="3" placeholder="変更全体・資料そのものへのコメント"></textarea>
+      <footer class="page">review プラグインの review-walkthrough で生成。この HTML は外部リソースを参照しない単一ファイルで、レビューの状態はこのブラウザの localStorage にのみ保存します。</footer>
+    </section>
   </main>
 </div>
 
@@ -366,15 +318,17 @@ function hl(code, lang) {
 
 /* ================= unified diff の描画 ================= */
 function parseDiff(text) {
-  const rows = []; let o = 0, n = 0;
+  // 抜粋がハンクヘッダから始まらないときは行番号を出さない（o / n が null のまま）
+  const rows = []; let o = null, n = null;
   for (const line of String(text).replace(/\n$/, '').split('\n')) {
     const h = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
     if (h) { o = +h[1]; n = +h[2]; rows.push({ k: 'hunk', text: line }); continue; }
+    if (/^\s*(…|\.\.\.)\s*$/.test(line)) { rows.push({ k: 'hunk', text: '…' }); o = n = null; continue; }
     if (/^(diff |index |--- |\+\+\+ |new file|deleted file|old mode|new mode|similarity|rename |Binary files|GIT binary)/.test(line)) continue;
-    if (line.charAt(0) === '+') { rows.push({ k: 'add', n: n++, text: line.slice(1) }); continue; }
-    if (line.charAt(0) === '-') { rows.push({ k: 'del', o: o++, text: line.slice(1) }); continue; }
+    if (line.charAt(0) === '+') { rows.push({ k: 'add', n: n === null ? null : n++, text: line.slice(1) }); continue; }
+    if (line.charAt(0) === '-') { rows.push({ k: 'del', o: o === null ? null : o++, text: line.slice(1) }); continue; }
     if (line.charAt(0) === '\\') { rows.push({ k: 'hunk', text: line }); continue; }
-    rows.push({ k: 'ctx', o: o++, n: n++, text: line.slice(1) });
+    rows.push({ k: 'ctx', o: o === null ? null : o++, n: n === null ? null : n++, text: line.slice(1) });
   }
   return rows;
 }
@@ -396,247 +350,128 @@ function codeBlock(file, diffText, note) {
     diffTable(file, diffText) + '</figure>' +
     (note ? '<p class="block-note">' + esc(note) + '</p>' : '');
 }
-/* 差分ではない現行コードの引用（ユニット背景の codeRefs）。本文は render が現物から抽出したもの。 */
-function codeQuote(r) {
-  const lang = extLang(r.file);
-  const rows = String(r.code).split('\n').map((line, i) =>
-    '<tr><td class="ln">' + (r.startLine + i) + '</td><td class="code">' + hl(line, lang) + '</td></tr>').join('');
-  const range = r.startLine + (r.endLine !== r.startLine ? '-' + r.endLine : '');
-  return '<figure class="codeblock"><figcaption class="cap"><code>' + esc(r.file + ':' + range) +
+/* 差分ではない現行コードの引用（wt-code）。本文は render が現物から抽出したもの。 */
+function codeQuote(file, start, code) {
+  const lang = extLang(file);
+  const lines = String(code).split('\n');
+  const rows = lines.map((line, i) =>
+    '<tr><td class="ln">' + (start + i) + '</td><td class="code">' + hl(line, lang) + '</td></tr>').join('');
+  const range = start + (lines.length > 1 ? '-' + (start + lines.length - 1) : '');
+  return '<figure class="codeblock"><figcaption class="cap"><code>' + esc(file + ':' + range) +
     '</code><span class="lang">' + esc(lang) + '</span></figcaption>' +
-    '<div class="tblwrap"><table class="diff">' + rows + '</table></div></figure>' +
-    (r.caption ? '<p class="block-note">' + esc(r.caption) + '</p>' : '');
+    '<div class="tblwrap"><table class="diff">' + rows + '</table></div></figure>';
 }
-
-/* ================= 語彙 ================= */
-const KINDS = {
-  discretion:     { label: '裁量判断',          cls: 'kd' },
-  external:       { label: '外部仕様への依存',   cls: 'ke' },
-  interpretation: { label: '仕様の解釈',        cls: 'ki' },
-  integration:    { label: '既存コードとの接続', cls: 'kg' },
-  risk:           { label: 'リスク集中',        cls: 'kr' },
-  complexity:     { label: '複雑性',            cls: 'kc' },
-};
-const SRC = {
-  conversation: { label: '会話',   cls: 'src-conv', title: '実装セッションの会話に根拠がある説明' },
-  doc:          { label: '設計書', cls: 'src-doc',  title: '設計ドキュメントに根拠がある説明' },
-  inferred:     { label: '推定',   cls: 'src-inf',  title: 'コード・履歴から AI が再構成した説明（鵜呑みにしない）' },
-};
-const STATUS = { none: '未', ok: 'OK', fix: '要修正', q: '質問' };
+function enhanceCode() {
+  document.querySelectorAll('pre.wt-diff').forEach(pre => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = codeBlock(pre.dataset.file, pre.textContent);
+    pre.replaceWith(wrap.firstChild);
+  });
+  document.querySelectorAll('pre.wt-code').forEach(pre => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = codeQuote(pre.dataset.file, Number(pre.dataset.start || 1), pre.textContent);
+    pre.replaceWith(wrap.firstChild);
+  });
+}
 
 /* ================= 状態（localStorage） =================
    レビュー状態は資料ごと（タイトル＋対象から導出したキー）、テーマは全資料共通。 */
+const STATUS = { none: '未', ok: 'OK', fix: '要修正', q: '質問' };
 function djb2(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
 let KEY = 'rw-uninitialized';
 let state;
 function loadState() {
-  try { state = Object.assign({ points: {}, units: {}, general: '', noiseChecked: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); }
-  catch (e) { state = { points: {}, units: {}, general: '', noiseChecked: false }; }
+  try { state = Object.assign({ decisions: {}, units: {}, general: '' }, JSON.parse(localStorage.getItem(KEY) || '{}')); }
+  catch (e) { state = { decisions: {}, units: {}, general: '' }; }
+  state.decisions = state.decisions || {}; state.units = state.units || {};
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-function pstate(id) { return state.points[id] || (state.points[id] = { st: 'none', c: '' }); }
+function dstate(id) { return state.decisions[id] || (state.decisions[id] = { st: 'none', c: '' }); }
 function ustate(id) { return state.units[id] || (state.units[id] = { c: '' }); }
-function allPoints() { return DATA.units.flatMap(u => u.points); }
-function unitOf(pid) { return DATA.units.find(u => u.points.some(p => p.id === pid)); }
+function allDecisions() {
+  return [...document.querySelectorAll('.wt-decision[data-id]')].map((el, i) => {
+    const sec = el.closest('[data-unit]');
+    return { id: el.dataset.id, no: i + 1, title: el.dataset.title, el,
+      unit: sec ? sec.dataset.unit : 'overview',
+      plain: el.textContent.replace(/\s+/g, ' ').trim().slice(0, 400) };
+  });
+}
 
-/* ================= 描画 ================= */
-function srcChip(src) {
-  const s = SRC[src]; if (!s) return '';
-  return '<span class="chip ' + s.cls + '" title="' + esc(s.title) + '">' + s.label + '</span>';
+/* ================= 判断の分岐点にレビューの入力を付ける ================= */
+function decorateDecisions() {
+  allDecisions().forEach(d => {
+    d.el.id = d.el.id || 'dec-' + d.id;
+    d.el.insertAdjacentHTML('afterbegin', '<div class="wt-dec-label">判断の分岐点 D' + d.no + '</div>');
+    d.el.insertAdjacentHTML('beforeend',
+      '<div class="wt-review"><div class="status-seg" data-dec="' + esc(d.id) + '">' +
+      Object.keys(STATUS).map(v => '<button data-v="' + v + '">' + STATUS[v] + '</button>').join('') +
+      '</div><textarea class="d-comment" data-dec="' + esc(d.id) + '" rows="1" placeholder="コメント（要修正・質問の内容）"></textarea></div>');
+  });
 }
-const PID_BY_NO = {};
-function fileRow(f, i) {
-  const delta = f.binary ? '<span class="muted">binary</span>'
-    : '<span class="add">+' + (f.adds ?? 0) + '</span> <span class="del">−' + (f.dels ?? 0) + '</span>';
-  const st = f.status && f.status !== 'M' ? '<span class="fst">' + esc(f.status) + '</span>' : '';
-  const pts = (f.points || []).map(n =>
-    '<span class="pref" data-jump="' + esc(PID_BY_NO[n] || '') + '" title="このファイルにあるポイントへ移動">P' + n + '</span>').join('');
-  const body = f.diff ? diffTable(f.path, f.diff) + (f.diffNote ? '<p class="fold-note">' + esc(f.diffNote) + '</p>' : '')
-    : '<p class="fold-note">' + esc(f.diffNote || 'diff なし') + '</p>';
-  return '<details class="frow" id="' + esc(f.rowId) + '">' +
-    '<summary><span class="fno">' + (i + 1) + '</span><code class="fpath">' + esc(f.path) + '</code>' + st +
-    '<span class="fdelta">' + delta + '</span><span class="fpts">' + pts + '</span>' +
-    '<span class="frole">' + f.role + (f.note ? ' <span class="fnote">（' + esc(f.note) + '）</span>' : '') + '</span>' +
-    '</summary><div class="frow-body">' + body + '</div></details>';
-}
-function renderPoint(p, u) {
-  const k = KINDS[p.kind] || KINDS.complexity;
-  const row = u.files.find(f => f.path === String(p.file).replace(/:\d+$/, ''));
-  return '<article class="point" id="' + p.id + '">' +
-    '<header class="p-head"><span class="badge ' + k.cls + '">' + k.label + '</span>' +
-    '<span class="p-no">P' + p.no + '</span><h4>' + esc(p.title) + '</h4></header>' +
-    '<div class="p-loc"><code class="loc" data-copy="' + esc(p.file) + '" title="クリックでパスをコピー">' + esc(p.file) + '</code>' +
-    (row ? '<span class="loc-diff" data-jump="' + esc(row.rowId) + '" title="このファイル全体の diff を開く">ファイル全体の diff</span>' : '') +
-    '</div>' +
-    '<dl class="p-facts">' +
-    '<dt>何をしているか</dt><dd>' + p.what + '</dd>' +
-    '<dt>なぜ</dt><dd>' + srcChip(p.whySource) + p.why + '</dd>' +
-    (p.premises && p.premises.length
-      ? '<dt>前提</dt><dd><ul>' + p.premises.map(x => '<li>' + x + '</li>').join('') + '</ul></dd>' : '') +
-    '<dt>確認ポイント</dt><dd><ul class="checks">' + (p.checks || []).map(x => '<li>' + x + '</li>').join('') + '</ul></dd>' +
-    '</dl>' +
-    (p.diffs || []).map(d => codeBlock(d.file, d.diff, d.note)).join('') +
-    '<div class="p-review"><div class="status-seg" data-point="' + p.id + '">' +
-    Object.keys(STATUS).map(v => '<button data-v="' + v + '">' + STATUS[v] + '</button>').join('') +
-    '</div><textarea class="p-comment" data-point="' + p.id + '" rows="1" ' +
-    'placeholder="このポイントへのコメント（要修正・質問は書き出しに含まれます）"></textarea></div>' +
-    '</article>';
-}
-function renderUnit(u, idx) {
-  const bg = u.background
-    ? '<div class="u-sub">背景 — このユニットの判断に必要な仕組み</div>' +
-      '<div class="u-bg">' + u.background + (u.codeRefs || []).map(codeQuote).join('') + '</div>'
-    : '';
-  return '<section class="unit" id="' + u.id + '">' +
-    '<header class="u-head">' +
-    '<div class="u-kicker">ユニット ' + (idx + 1) + ' / ' + DATA.units.length + '</div>' +
-    '<h2>' + esc(u.name) + '</h2>' +
-    '<p class="u-goal">' + u.goal + '</p>' +
-    '</header>' + bg +
-    '<div class="u-sub">ファイル ' + u.files.length + ' 件 <span>— 読む順。行を開くとそのファイルの diff。P番号はそこに載るポイント</span></div>' +
-    '<div class="filelist">' + u.files.map(fileRow).join('') + '</div>' +
-    (u.order ? '<p class="u-meta"><b>読む順</b> ' + u.order + '</p>' : '') +
-    u.points.map(p => renderPoint(p, u)).join('') +
-    '<div class="u-review"><textarea class="u-comment" data-unit="' + u.id + '" rows="1" ' +
-    'placeholder="このユニットへのコメント（ポイント以外への指摘）"></textarea></div>' +
-    '</section>';
-}
-function renderOverview() {
-  const m = DATA.meta;
-  const s = m.stats || {};
-  const cards = DATA.units.map((u, i) => {
-    const n = {};
-    u.points.forEach(p => { n[p.kind] = (n[p.kind] || 0) + 1; });
-    const chips = Object.keys(n).map(kind => {
-      const k = KINDS[kind] || KINDS.complexity;
-      return '<span class="badge sm ' + k.cls + '">' + k.label + (n[kind] > 1 ? ' ×' + n[kind] : '') + '</span>';
-    }).join('');
-    return '<a class="ucard" href="#' + u.id + '"><div class="no">UNIT ' + (i + 1) + '</div><h3>' + esc(u.name) + '</h3>' +
-      '<p class="nums">' + u.points.length + ' ポイント ・ ' + u.files.length + ' ファイル</p>' +
-      '<div class="chips">' + chips + '</div></a>';
-  }).join('');
-  return '<section id="overview">' +
-    (m.note ? '<div class="noteband">' + esc(m.note) + '</div>' : '') +
-    '<h2>変更の全体像</h2>' +
-    '<div class="stats">' +
-    '<div class="stat"><b>' + (s.files ?? '?') + '</b><span>変更ファイル</span></div>' +
-    '<div class="stat"><b><span class="add">+' + (s.adds ?? '?') + '</span> <span class="del">−' + (s.dels ?? '?') + '</span></b><span>追加 / 削除行</span></div>' +
-    '<div class="stat"><b>' + DATA.units.length + '</b><span>ユニット</span></div>' +
-    '<div class="stat"><b>' + allPoints().length + '</b><span>重要ポイント</span></div>' +
-    '<div class="stat"><b>' + (s.noiseFiles ?? 0) + '</b><span>ノイズ棚のファイル</span></div>' +
-    '</div>' +
-    '<p>' + DATA.overview.summary + '</p>' +
-    '<div class="unit-cards">' + cards + '</div>' +
-    '<div class="howto"><b>この資料の使い方</b><ul>' +
-    '<li>ユニットは<b>推奨の読み順</b>に並んでいます。各ポイントを確認したら <b>OK / 要修正 / 質問</b> を選んでください。進捗と目次に反映されます（入力はこのブラウザ内にのみ保存）。</li>' +
-    '<li>各ユニットは <b>目的 → 背景 → ファイル表 → 重要ポイント</b> の順です。ファイル表は読む順に並び、<b>行を開くとそのファイルの diff だけ</b>が出ます（P番号＝そこに載るポイント）。</li>' +
-    '<li>「なぜ」の出所チップ: ' + srcChip('conversation') + '実装時の会話に根拠あり ／ ' + srcChip('doc') + '設計ドキュメントに根拠あり ／ ' + srcChip('inferred') + '<b>コード・履歴からの再構成</b>。推定は鵜呑みにせず、確認ポイントを起点に検証してください。</li>' +
-    '<li>読み終えたら<b>「フィードバック書き出し」</b>で要修正・質問だけが Markdown になります。そのまま AI に貼れば修正依頼になります。</li>' +
-    '</ul></div>' +
-    '</section>';
-}
-function fstat(f) {
-  if (typeof f === 'string') return '<li><code>' + esc(f) + '</code></li>';
-  const st = f.binary ? 'バイナリ' : '+' + (f.adds ?? '?') + ' −' + (f.dels ?? '?');
-  return '<li><code>' + esc(f.path) + '</code><span class="fstat">' + st + '</span></li>';
-}
-function renderNoise() {
-  if (!DATA.noise || !DATA.noise.length) return '';
-  const groups = DATA.noise.map(g =>
-    '<details class="fold"><summary>' + esc(g.name) +
-    ' <span class="sum-sub">' + esc(g.sub || '') + ' ｜ 根拠: ' + esc(g.reason) + '</span></summary>' +
-    '<div class="fold-body">' +
-    (g.files && g.files.length ? '<ul class="noise-files">' + g.files.map(fstat).join('') + '</ul>' : '') +
-    (g.diffs || []).map(d => codeBlock(d.file, d.diff, d.note)).join('') +
-    (g.note ? '<p class="fold-note">' + esc(g.note) + '</p>' : '') +
-    '</div></details>').join('');
-  return '<section id="noise"><h2>ノイズ棚 — 機械的・波及的な変更</h2>' +
-    '<p class="lead">レビュー価値が低いと判断した変更を本文から隔離しています。<b>グループ名と分類根拠だけ</b>確認してください（分類が誤っていると、実質的な変更がここに紛れている可能性があります）。</p>' +
-    groups +
-    '<label class="noise-check"><input type="checkbox" id="noise-check"> ノイズ棚を確認した（分類に異議なし）</label>' +
-    '</section>';
-}
-function renderGeneral() {
-  return '<section id="general"><h2>全体コメント</h2>' +
-    '<p class="lead">特定のポイントに紐づかない指摘はここへ。</p>' +
-    '<textarea id="general-comment" rows="3" placeholder="変更全体・資料そのものへのコメント"></textarea>' +
-    '<footer class="page">review プラグインの review-walkthrough で生成。この HTML は外部リソースを参照しない単一ファイルで、レビュー状態はこのブラウザの localStorage にのみ保存されます。</footer>' +
-    '</section>';
-}
+
 function renderSidebar() {
+  const unitTitle = id => (DATA.units.find(u => u.id === id) || {}).title || id;
   const toc = ['<div class="progress-wrap"><div style="font-weight:700">レビュー進捗 <span id="prog-label"></span></div>' +
     '<div class="progress-bar"><div id="prog-fill"></div></div>' +
     '<div class="progress-nums" id="prog-nums"></div></div>'];
   toc.push('<div class="sb-h">目次</div><nav class="toc">');
-  toc.push('<a href="#overview" data-sec="overview">概要</a>');
+  toc.push('<a class="t-sec" href="#overview" data-sec="overview">全体像</a>');
+  const decs = allDecisions();
+  decs.filter(d => d.unit === 'overview').forEach(d => toc.push(decLink(d)));
   DATA.units.forEach((u, i) => {
-    toc.push('<a class="t-unit" href="#' + u.id + '" data-sec="' + u.id + '">U' + (i + 1) + '. ' + esc(u.name) + '</a>');
-    u.points.forEach(p => {
-      toc.push('<a class="t-point" id="toc-' + p.id + '" href="#' + p.id + '">P' + p.no + '. ' + esc(p.title) + '</a>');
-    });
+    toc.push('<a class="t-sec" href="#' + esc(u.id) + '" data-sec="' + esc(u.id) + '">' + (i + 1) + '. ' + esc(unitTitle(u.id)) + '</a>');
+    decs.filter(d => d.unit === u.id).forEach(d => toc.push(decLink(d)));
   });
-  if (DATA.noise && DATA.noise.length) toc.push('<a class="t-unit" href="#noise" data-sec="noise">ノイズ棚 <span id="toc-noise-mark"></span></a>');
-  toc.push('<a class="t-unit" href="#general" data-sec="general">全体コメント</a>');
+  if (document.getElementById('supplement')) toc.push('<a class="t-sec" href="#supplement" data-sec="supplement">補足</a>');
+  toc.push('<a class="t-sec" href="#general" data-sec="general">全体コメント</a>');
   toc.push('</nav>');
   toc.push('<button class="btn btn-primary" id="btn-export2">フィードバック書き出し</button>');
   toc.push('<div class="sb-note">状態と入力はこのブラウザにのみ保存されます。書き出した Markdown を AI に渡すと修正依頼になります。</div>');
   return toc.join('');
 }
+function decLink(d) { return '<a class="t-dec" id="toc-' + esc(d.id) + '" href="#' + esc(d.el.id) + '">D' + d.no + '. ' + esc(d.title) + '</a>'; }
 
 /* ================= 状態の反映 ================= */
 function refresh() {
-  const pts = allPoints();
+  const decs = allDecisions();
   const counts = { none: 0, ok: 0, fix: 0, q: 0 };
-  pts.forEach(p => { counts[pstate(p.id).st]++; });
-  const done = pts.length - counts.none;
-  document.getElementById('prog-label').textContent = done + ' / ' + pts.length;
-  document.getElementById('prog-fill').style.width = (pts.length ? (done / pts.length) * 100 : 0) + '%';
+  decs.forEach(d => { counts[dstate(d.id).st]++; });
+  const done = decs.length - counts.none;
+  document.getElementById('prog-label').textContent = done + ' / ' + decs.length;
+  document.getElementById('prog-fill').style.width = (decs.length ? (done / decs.length) * 100 : 0) + '%';
   document.getElementById('prog-nums').innerHTML =
     '<span style="color:var(--ok)">OK <b>' + counts.ok + '</b></span>' +
     '<span style="color:var(--fix)">要修正 <b>' + counts.fix + '</b></span>' +
     '<span style="color:var(--q)">質問 <b>' + counts.q + '</b></span>' +
     '<span>未 <b>' + counts.none + '</b></span>';
-  pts.forEach(p => {
-    const st = pstate(p.id).st;
-    document.querySelectorAll('[data-point="' + p.id + '"] button').forEach(b =>
-      b.classList.toggle('on', b.dataset.v === st));
-    const t = document.getElementById('toc-' + p.id);
-    if (t) t.className = 't-point' + (st !== 'none' ? ' st-' + st : '');
+  decs.forEach(d => {
+    const st = dstate(d.id).st;
+    document.querySelectorAll('.status-seg[data-dec="' + CSS.escape(d.id) + '"] button').forEach(b => b.classList.toggle('on', b.dataset.v === st));
+    const t = document.getElementById('toc-' + d.id);
+    if (t) t.className = 't-dec' + (st !== 'none' ? ' st-' + st : '');
   });
-  const nm = document.getElementById('toc-noise-mark');
-  if (nm) nm.textContent = state.noiseChecked ? '✓' : '';
 }
 
 /* ================= フィードバックの書き出し ================= */
-function fmtPoint(p) {
-  const u = unitOf(p.id);
-  const s = pstate(p.id);
-  const lines = ['### [P' + p.no + '] ' + p.title,
-    '- 場所: `' + p.file + '`（' + (u ? u.name : '') + '）',
-    '- 資料の説明: ' + p.whatPlain];
-  if (s.c.trim()) lines.push('', s.c.trim());
-  else lines.push('', '（コメントなし）');
-  return lines.join('\n');
+function fmtDecision(d) {
+  const u = DATA.units.find(x => x.id === d.unit);
+  const s = dstate(d.id);
+  return ['### [D' + d.no + '] ' + d.title,
+    '- 場所: ' + (u ? u.title : '全体像'),
+    '- 資料の説明: ' + d.plain, '', s.c.trim() || '（コメントなし）'].join('\n');
 }
 function buildMarkdown() {
-  const pts = allPoints();
-  const by = v => pts.filter(p => pstate(p.id).st === v);
-  const counts = { ok: by('ok').length, fix: by('fix').length, q: by('q').length, none: by('none').length };
+  const decs = allDecisions();
+  const by = v => decs.filter(d => dstate(d.id).st === v);
   const L = [];
-  L.push('# レビューフィードバック: ' + DATA.meta.title);
-  L.push('');
-  L.push('- 対象: `' + DATA.meta.target + '`（資料生成: ' + (DATA.meta.generated || '') + '）');
-  L.push('- 判定: OK ' + counts.ok + ' ／ 要修正 ' + counts.fix + ' ／ 質問 ' + counts.q + ' ／ 未確認 ' + counts.none + '（全 ' + pts.length + ' ポイント）');
-  if (DATA.noise && DATA.noise.length) L.push('- ノイズ棚: ' + (state.noiseChecked ? '確認済み・異議なし' : '未確認'));
-  L.push('');
-  L.push('以下は review-walkthrough のレビュー資料に対する人間レビューの結果です。各項目の「場所」を確認し、要修正に対応し、質問に回答してください。');
-  if (by('fix').length) { L.push('', '## 要修正'); by('fix').forEach(p => L.push('', fmtPoint(p))); }
-  if (by('q').length) { L.push('', '## 質問'); by('q').forEach(p => L.push('', fmtPoint(p))); }
+  L.push('# レビューフィードバック: ' + DATA.title, '');
+  L.push('- 対象: `' + DATA.target + '`（資料生成: ' + DATA.generated + '）');
+  L.push('- 判断の分岐点: OK ' + by('ok').length + ' ／ 要修正 ' + by('fix').length + ' ／ 質問 ' + by('q').length + ' ／ 未確認 ' + by('none').length + '（全 ' + decs.length + ' 件）', '');
+  L.push('以下は review-walkthrough のレビュー資料に対する人間レビューの結果です。要修正に対応し、質問に回答してください。');
+  if (by('fix').length) { L.push('', '## 要修正'); by('fix').forEach(d => L.push('', fmtDecision(d))); }
+  if (by('q').length) { L.push('', '## 質問'); by('q').forEach(d => L.push('', fmtDecision(d))); }
   const uc = DATA.units.filter(u => ustate(u.id).c.trim());
-  if (uc.length) {
-    L.push('', '## ユニットへのコメント');
-    uc.forEach(u => L.push('', '### ' + u.name, '', ustate(u.id).c.trim()));
-  }
+  if (uc.length) { L.push('', '## ユニットへのコメント'); uc.forEach(u => L.push('', '### ' + u.title, '', ustate(u.id).c.trim())); }
   if (state.general.trim()) L.push('', '## 全体コメント', '', state.general.trim());
   return L.join('\n') + '\n';
 }
@@ -653,34 +488,15 @@ function openExport() {
 /* ================= イベント ================= */
 function bind() {
   document.addEventListener('click', e => {
-    const jump = e.target.closest('[data-jump]');
-    if (jump) {
-      e.preventDefault(); // summary 内から押されたときに details のトグルを起こさない
-      const el = document.getElementById(jump.dataset.jump);
-      if (el) {
-        if (el.tagName === 'DETAILS') el.open = true;
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      return;
-    }
     const seg = e.target.closest('.status-seg button');
-    if (seg) {
-      pstate(seg.closest('.status-seg').dataset.point).st = seg.dataset.v;
-      save(); refresh(); return;
-    }
-    const loc = e.target.closest('.loc');
-    if (loc) {
-      navigator.clipboard?.writeText(loc.dataset.copy).then(() => toast('パスをコピーしました'));
-      return;
-    }
+    if (seg) { dstate(seg.closest('.status-seg').dataset.dec).st = seg.dataset.v; save(); refresh(); return; }
     if (e.target.closest('[data-close]')) { document.getElementById('modal').hidden = true; return; }
   });
   document.addEventListener('input', e => {
     const el = e.target;
-    if (el.classList.contains('p-comment')) { pstate(el.dataset.point).c = el.value; save(); }
+    if (el.classList.contains('d-comment')) { dstate(el.dataset.dec).c = el.value; save(); }
     else if (el.classList.contains('u-comment')) { ustate(el.dataset.unit).c = el.value; save(); }
     else if (el.id === 'general-comment') { state.general = el.value; save(); }
-    else if (el.id === 'noise-check') { state.noiseChecked = el.checked; save(); refresh(); }
   });
   document.getElementById('btn-export').addEventListener('click', openExport);
   document.getElementById('btn-export2').addEventListener('click', openExport);
@@ -698,54 +514,48 @@ function bind() {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('rw-theme', next); } catch (e) {}
   });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') document.getElementById('modal').hidden = true;
-  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('modal').hidden = true; });
   const obs = new IntersectionObserver(es => {
     es.forEach(en => {
       if (!en.isIntersecting) return;
-      document.querySelectorAll('.toc a[data-sec]').forEach(a =>
-        a.classList.toggle('current', a.dataset.sec === en.target.id));
+      document.querySelectorAll('.toc a[data-sec]').forEach(a => a.classList.toggle('current', a.dataset.sec === en.target.id));
     });
   }, { rootMargin: '-15% 0px -75% 0px' });
-  ['overview', ...DATA.units.map(u => u.id), 'noise', 'general'].forEach(id => {
+  ['overview', ...DATA.units.map(u => u.id), 'supplement', 'general'].forEach(id => {
     const el = document.getElementById(id); if (el) obs.observe(el);
   });
 }
 
 /* ================= 起動 ================= */
-function applyStateToInputs() {
-  document.querySelectorAll('.p-comment').forEach(el => { el.value = pstate(el.dataset.point).c; });
+function boot() {
+  if (!DATA) throw new Error('メタ情報が注入されていません。scripts/build.mjs の render で生成してください。');
+  KEY = 'rw-' + djb2(String(DATA.target) + '|' + String(DATA.title));
+  loadState();
+  document.title = 'Walkthrough: ' + DATA.title;
+  document.getElementById('tb-title').textContent = DATA.title;
+  document.getElementById('tb-meta').innerHTML =
+    '対象 <code>' + esc(DATA.target) + '</code> ・ 生成 ' + esc(DATA.generated) + ' ・ ' + esc(DATA.command);
+  document.getElementById('wt-head').innerHTML =
+    '<div class="stats"><span>' + DATA.stats.files + ' ファイル</span><span style="color:var(--ok)">+' + DATA.stats.adds +
+    '</span><span style="color:var(--fix)">−' + DATA.stats.dels + '</span><span>ユニット ' + DATA.units.length + '</span></div>' +
+    (DATA.note ? '<div class="note">' + esc(DATA.note) + '</div>' : '');
+  enhanceCode();
+  decorateDecisions();
+  document.getElementById('sidebar').innerHTML = renderSidebar();
+  document.querySelectorAll('.d-comment').forEach(el => { el.value = dstate(el.dataset.dec).c; });
   document.querySelectorAll('.u-comment').forEach(el => { el.value = ustate(el.dataset.unit).c; });
   document.getElementById('general-comment').value = state.general;
-  const nc = document.getElementById('noise-check');
-  if (nc) nc.checked = state.noiseChecked;
-}
-function boot() {
-  if (!DATA) throw new Error('レビューデータが注入されていません。scripts/build.mjs の render で生成してください。');
-  KEY = 'rw-' + djb2(String(DATA.meta.target) + '|' + String(DATA.meta.title));
-  loadState();
-  allPoints().forEach(p => { PID_BY_NO[p.no] = p.id; });
-  document.title = 'Walkthrough: ' + DATA.meta.title;
-  document.getElementById('tb-title').textContent = DATA.meta.title;
-  document.getElementById('tb-meta').innerHTML =
-    '対象 <code>' + esc(DATA.meta.target) + '</code> ・ 生成 ' + esc(DATA.meta.generated || '') + ' ・ ' + esc(DATA.meta.command || '');
-  document.getElementById('sidebar').innerHTML = renderSidebar();
-  document.getElementById('main').innerHTML =
-    renderOverview() + DATA.units.map(renderUnit).join('') + renderNoise() + renderGeneral();
-  applyStateToInputs();
   bind();
   refresh();
 }
 
-/* render（scripts/build.mjs）がこの null を JSON に置換する */
+/* render（scripts/build.mjs）がこの null をメタ情報の JSON に置換する */
 const DATA = /*__WALKTHROUGH_DATA__*/ null /*__WALKTHROUGH_DATA_END__*/;
 
 try {
   boot();
 } catch (e) {
-  document.body.insertAdjacentHTML('afterbegin',
-    '<div class="errband">描画エラー: ' + esc(e && e.message) + '</div>');
+  document.body.insertAdjacentHTML('afterbegin', '<div class="errband">描画エラー: ' + esc(e && e.message) + '</div>');
   console.error(e);
 }
 </script>
