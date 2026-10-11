@@ -13,7 +13,7 @@ skill-lean の手順6で使う。CLI の記述は Claude Code 2.1.288 の `--hel
 ## ケースを作る
 
 - 雛形: 対象のプラグインのディレクトリで `claude plugin eval init --bare <name>` を実行すると、`evals/<name>/prompt.md` と `evals/<name>/graders/criteria.md` ができる。`claude plugin eval init`（対話）は、入力の集め方と判定の設計を聞き取りで進める。
-- `prompt.md` の frontmatter の既定は `allowed_tools: [Read, Glob, Grep, Skill]`。ファイルを書くスキルやサブエージェントを起動するスキルは、要るツールを足す（または実行時に `--allow-tools`）。
+- `prompt.md` の frontmatter の既定は `allowed_tools: [Read, Glob, Grep, Skill]`。`allowed_tools` で許可されるのは読み取り系（`Agent`・タスク系を含む）だけで、`Bash`・`Write`・`Edit`・`WebFetch`・`WebSearch` は `allowed_tools` に書いても、実行時に `--allow-tools Write Bash` のように許可しないと使えない。許可は全ケースに効く。`--allow-tools` は値を複数取るので、対象のパスより後に書く。許可が足りないと、ファイルを判定するケースは開始時に「no tool the run may use can create one」と警告され、全件が不合格になる（Claude Code 2.1.296 で確認、2026-10-11）。
 - 観察表の1行を、1つ以上の判定にする（判定の種類と欄の書き方は Claude Code の公式の参照による。regex・tool_used の細かい欄は未確認なので、最初のケースで1回回して判定が効くか確かめる）。
   - 書式の症状（太字・見出しの順序・表かリストか）: `type: regex`（`match: count:N` / `not_contains` など）で、最後のメッセージか生成ファイルを見る。
   - 判断の症状（指摘の捻り出し・重大度の妥当さ）: `type: llm` に、合格の条件を具体的に書く。
@@ -51,3 +51,4 @@ skill-lean の手順6で使う。CLI の記述は Claude Code 2.1.288 の `--hel
 - `type: file_exists` は、実行中にエージェントが作ったファイル（Write でも Bash でも）しか「ある」と判定しない。scaffold が置いたファイルは、エージェントが Edit した後も「missing」になる（Claude Code 2.1.295 で確認、2026-10-09）。scaffold が置いたファイルが残っていることは、`type: regex`（`target: { source: file, path: ... }`）で中身の一部に当てて確かめる。regex は scaffold のファイルも読む。`exists: false` は、scaffold が置いていないファイルを作らなかったことの確認にだけ使う（scaffold が置いたファイルに使うと、消していなくても合格する）。
 - `type: llm` の `focus: files` が判定役に渡すのは、実行中にエージェントが作ったファイルの名前の一覧だけで、中身も scaffold が置いたファイルも渡さない（Claude Code 2.1.295 で確認、2026-10-09）。成果物の中身で判定するなら、`focus: { source: file, path: ... }` で1ファイルずつ渡す。保存先が実行ごとに変わる成果物は、プロンプトで保存先を指定して固定する。判定役が実際に見たものは、`--json` の各 grader の `evidence` で確かめられる。
 - `claude plugin eval` を使わずにサブエージェントの中で検証を回すと、サブエージェントはさらにサブエージェントを起動できず、成果物ファイルの Write も拒否されることがある。その場合は、依頼文をファイルに書かせて呼び出し側が起動し、拒否された Write の内容は実行記録（jsonl）から取り出す。
+- 対象のプラグインの下にある作業用ディレクトリのケース（例: `<plugin>/<skill>-workspace/evals/<case>/`）も、`evals/` のケースと一緒に読み込まれて実行される（Claude Code 2.1.296 で確認、2026-10-11）。下書きや旧版のケースをプラグインの下に置いたままにするなら、`--case` の glob で外す。役目を終えたケースは消す。
