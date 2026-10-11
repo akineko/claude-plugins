@@ -8,7 +8,7 @@
 
 herdr を制御面に使うのは、Claude Code のサブエージェントがさらにサブエージェントを起動できず、サブエージェントを使う implementation / review 系スキルをサブエージェントから呼べないため。別プロセスの Claude Code をペインで起動すれば制約を受けず、Codex も同じ面で扱える。
 
-依存するスキル（他プラグイン）: spec-toolkit `implementation` 0.17.0、review `quality-review` / `security-review` / `review-response` / `test-quality` 0.21.0、dev-toolkit `comment-prune` / `commit` / `pr` 0.17.0、doc-toolkit `create-adr` / `extract-design` 0.3.0。プラグイン間参照を禁じるリポジトリ規約に対する意図的な例外で、ユーザーの明示指示（2026-10-02）による。各スキルの引数形式・区分名（要対応 / 対応推奨 等）・出力の有無に依存しているので、依存先を改訂したら worker-prompts を照合する。
+依存するスキル（他プラグイン）: spec-toolkit `implementation` 0.17.0、review `quality-review` / `security-review` / `review-response` 0.21.0・`test-quality` 0.22.28、dev-toolkit `comment-prune` / `commit` / `pr` 0.17.0、doc-toolkit `create-adr` / `extract-design` 0.3.0。プラグイン間参照を禁じるリポジトリ規約に対する意図的な例外で、ユーザーの明示指示（2026-10-02）による。各スキルの引数形式・区分名（要対応 / 対応推奨 等）・出力の有無に依存しているので、依存先を改訂したら worker-prompts を照合する。
 
 ## 中核的な設計判断
 
@@ -79,3 +79,5 @@ herdr を制御面に使うのは、Claude Code のサブエージェントが�
 ## 改訂ログ
 
 - 2026-10-03: 初版。提案文書（`docs/agreements/2026-10-02-herdr-toolkit-ship.md`）の確定事項を反映。要検証 1・2・6・8 を実測して SKILL.md と早見表に反映。
+- 2026-10-09: `--with test-quality` の後段を、test-quality の計画ファイル（test-refactor を統合し計画だけを作る形になった）の要ユーザー判断なしの項目を適用する形に変更。
+- 2026-10-11: test-quality が「要ユーザー判断」の印を「要相談」の区分に置き換えたので、適用の対象を「要相談以外（要対応・推奨・任意）」と書き直した（範囲は変えていない）。
