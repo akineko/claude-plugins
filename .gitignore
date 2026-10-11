@@ -9,4 +9,4 @@ docs/plans/
 docs/agreements/
 
 # claude plugin eval の実行結果（出力先を作業用ディレクトリに向け忘れたときの保険）
-evals/results/
+**/evals/results/

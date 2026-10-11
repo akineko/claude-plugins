@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# fixture は gitignore された workspace にある（再生成は setup-docs-workspace/make-fixtures.py）
 set -eu
-src="$(cd "$(dirname "$0")/../../../setup-docs-workspace/fixtures/conflict" && pwd)"
-cp -r "$src/." .
+python3 "$(dirname "$0")/../_lib/setup-docs-fixtures.py" conflict .
 git init -q
 git add -A
 git reset -q docs/agreements docs/security-audit docs/todo-later.md

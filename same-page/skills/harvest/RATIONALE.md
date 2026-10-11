@@ -42,7 +42,7 @@ same-page の合意書は作業文書で、作業が終われば消える（本�
 
 2026-10-06 の eval（`same-page/evals/harvest-*`、sonnet、一覧・記録・候補なしの3ケース×3回）では、上の症状のうち観察できたもの（表・日付・再確認・粒度・印の表記）はどれも出なかった。一覧を出した後の合意書の変更と、draft.md の新規作成は未観察。記録日が実日付かは判定で固定できない（判定は静的）ので、結果を目で確かめる。
 
-再実行は `claude plugin eval ./same-page --case 'harvest-*' --ablation none --scaffold --allow-tools Write Edit --judge-model sonnet`。入力は scaffold が `same-page-harvest-workspace/fixture*/`（gitignore、手書き）からコピーするので、無ければ作り直す。Write/Edit は既定で許可されず、許可しないと記録のケースが書けずに全部落ちる。一覧のケースの llm 判定は haiku だと、正しい出力を6回中2回 FAIL にした（除外の説明を候補と読み違えた）。
+再実行は `claude plugin eval ./same-page --case 'harvest-*' --ablation none --scaffold --allow-tools Write Edit --judge-model sonnet`。Write/Edit は既定で許可されず、許可しないと記録のケースが書けずに全部落ちる。一覧のケースの llm 判定は haiku だと、正しい出力を6回中2回 FAIL にした（除外の説明を候補と読み違えた）。
 
 ## 解釈・仮定（要確認）
 
