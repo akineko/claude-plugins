@@ -55,6 +55,10 @@
     {
       "name": "herdr-toolkit",
       "source": "./herdr-toolkit"
+    },
+    {
+      "name": "explain",
+      "source": "./explain"
     }
   ]
 }

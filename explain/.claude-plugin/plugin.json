@@ -1,0 +1,5 @@
+{
+  "name": "explain",
+  "version": "0.1.0",
+  "description": "技術的な題材や、変更の内部設計を、図を中心にした HTML で解説して Artifact として公開するスキル群。"
+}

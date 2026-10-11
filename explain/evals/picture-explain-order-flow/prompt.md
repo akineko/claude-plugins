@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill, Bash, Write]
 append_system_prompt: "この環境では Artifact ツールが使えない。Artifact として公開する代わりに、作業ディレクトリ直下の explainer.html に HTML を1ファイルで書いて終える。"
 ---
 
-/doc-toolkit:picture-explain このリポジトリの注文から請求までの流れ
+/explain:picture-explain このリポジトリの注文から請求までの流れ

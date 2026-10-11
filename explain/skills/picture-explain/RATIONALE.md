@@ -25,7 +25,7 @@
 - **出所**: skill-lean の keep-list §5。
 
 ### 手動起動のみ（`disable-model-invocation: true`）
-- **決定**: `/picture-explain <題材>` で呼ぶ。doc-toolkit の他のスキルは自動起動だが、本スキルは手動のみ。
+- **決定**: `/picture-explain <題材>` で呼ぶ。
 - **防いでいる失敗**: 普段の「〜を説明して」まで横取りして HTML を公開すること。eli5 も `/eli5` で呼ぶ使い方。
 - **出所**: リポジトリの手動呼び出しスキル規約、ユーザー合意（2026-10-07）。
 

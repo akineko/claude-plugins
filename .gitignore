@@ -7,3 +7,6 @@
 # 一覧・閲覧・片付けは herdr-toolkit の workdocs スキルで行う。
 docs/plans/
 docs/agreements/
+
+# claude plugin eval の実行結果（出力先を作業用ディレクトリに向け忘れたときの保険）
+evals/results/
