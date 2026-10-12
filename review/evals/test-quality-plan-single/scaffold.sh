@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# fixture は gitignore された workspace にある（正解は targets/ground-truth.md）
 set -eu
-src="$(cd "$(dirname "$0")/../../skills/test-quality-workspace/targets/single-package" && pwd)"
 git init -q
-cp -r "$src/." .
+bash "$(dirname "$0")/../_lib/test-quality-single-package.sh"
 git add -A
 git -c user.name=eval -c user.email=eval@example.com commit -qm "初期実装"
 # サンドボックスの HOME からは nix の node が PATH に見えないので、test スクリプトを絶対パスにする
