@@ -1,6 +1,6 @@
 ---
 name: change-explain
-description: 指定した変更の内部設計（構成・スキーマ・アルゴリズムなど）を、影響の大きい判断の選択肢と採用理由も含めて、図と diff の抜粋で解説する HTML を Artifact として公開する。変更ではなく技術や仕組みの図解は picture-explain。
+description: 指定した変更の内部設計（構成・スキーマ・アルゴリズムなど）を、影響の大きい判断の選択肢と採用理由も含めて、図と diff の抜粋で解説する HTML を Artifact として公開する。変更ではなく技術や仕組みの図解は tech-explain（非エンジニアも読むなら plain-explain）。
 argument-hint: "[対象 (未指定=未コミットの変更 / 現在のブランチ / A..B / ブランチ名 / PR 番号)] [読み手 (未指定=自分)]"
 disable-model-invocation: true
 ---

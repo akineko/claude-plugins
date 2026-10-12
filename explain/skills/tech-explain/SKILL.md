@@ -1,11 +1,11 @@
 ---
-name: picture-explain
-description: 一般的な技術やこのリポジトリの仕組みを、エンジニア向けに大きな図と少ない言葉で図解した HTML を Artifact として公開する。変更の内部設計の解説は change-explain。
+name: tech-explain
+description: 一般的な技術やこのリポジトリの仕組みを、エンジニア向けに大きな図と少ない言葉で図解した HTML を Artifact として公開する。非エンジニアも読むなら plain-explain、変更の内部設計の解説は change-explain。
 argument-hint: "<題材 (例: DNS の名前解決 / このリポジトリの注文から請求までの流れ)>"
 disable-model-invocation: true
 ---
 
-# picture-explain
+# tech-explain
 
 題材を、エンジニアが一目で掴める図解の HTML にし、Artifact として公開する。大きな図と少ない言葉で描く。
 

@@ -5,4 +5,4 @@ allowed_tools: [Read, Glob, Grep, Skill, Bash, Write]
 append_system_prompt: "この環境では Artifact ツールが使えない。Artifact として公開する代わりに、作業ディレクトリ直下の explainer.html に HTML を1ファイルで書いて終える。"
 ---
 
-/explain:picture-explain このリポジトリの認証トークンの発行と検証の流れ（設定も含めて）
+/explain:tech-explain このリポジトリの認証トークンの発行と検証の流れ（設定も含めて）
