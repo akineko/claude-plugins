@@ -31,8 +31,10 @@ allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), B
 ## ワーカーの起動と指示（共通）
 
 - 起動: `herdr agent start <名前> --kind claude --pane <pane> --timeout 60000 -- --permission-mode <mode> --add-dir <実行ディレクトリ>`。名前は `<slug>-impl` / `<slug>-rq` / `<slug>-rs`（slug はブランチ名を `[a-z0-9-]` に正規化して 24 文字以内。同時に動く別の ship と衝突させない）。
-- ワークツリーは新しいパスなので、初回起動はトラストダイアログで `agent_not_ready` が返る。blocked-policy に従って応答し、`herdr agent wait <名前>` で idle を待つ。
-- 指示は worker-prompts の文面を使い、前置き（状況と期待。スラッシュコマンドの前に 1 回）→ スラッシュコマンド → 完了待ち → 結果の書き出し依頼、の順で送る。スラッシュコマンドの引数に書き出し先を混ぜない（各スキルの引数解釈を壊す）。
+- 起動時にトラストダイアログで `agent_not_ready` が返ることがある（そのリポジトリをこのマシンで初めて使うとき。親リポジトリが信頼済みならワークツリーでは出ない）。返ったら blocked-policy に従って応答し、`herdr agent wait <名前>` で idle を待つ。返らなければそのまま idle として進む。
+- 指示はすべて `herdr agent prompt <名前> '<文面>' --wait` で送る（起動引数ではプロンプトを渡さない）。文面は worker-prompts のものを使い、前置き（状況と期待。スラッシュコマンドの前に 1 回）→ スラッシュコマンド → 完了待ち → 結果の書き出し依頼、の順。スラッシュコマンドの引数に書き出し先を混ぜない（各スキルの引数解釈を壊す）。
+- `agent prompt --wait` は送信後 5 秒以内に working / blocked を観測できないと `agent_prompt_stalled` を返す。そのときだけ `agent read --source visible` で画面を読み、指示が届いていなければ送り直す（届いているなら待機に移る）。
+- 書き出し依頼の後は、結果ファイルが存在することを確かめてから次に進む。無ければ 10 秒おきに最大 6 回確かめ、それでも無ければ画面を読む。
 - 待機は `herdr agent wait <名前> --timeout 600000` を前景で実行し、`timeout` エラーの間だけ繰り返す（実装のように数時間かかる段も同じ。背景実行にすると、戻ったときに `allowed-tools` の許可が切れて権限確認で止まることがある）。`blocked` が返ったら blocked-policy。
 - 結果ファイルは本体が読む。長い場合は先頭の要約と結論の節だけ読む。
 - Bash は 1 回につき `herdr` か `git` の単純なコマンド 1 つ（`&&`・パイプ・`$( )` を使わない。複合コマンドは `allowed-tools` の許可に一致せず確認で止まる）。応答 JSON は出力をそのまま読む。
@@ -41,7 +43,7 @@ allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), B
 
 3. **実装**（impl）: 前置き → `/spec-toolkit:implementation <設計書パス>` → `01-implementation.md`。報告が「中断」なら以降を行わず報告へ。
 4. **実機確認**（impl。`--skip verify` で省略）: worker-prompts の指示を送る。手段の有無はワーカーが自分のコンテキストで判断する → `02-verification.md`。
-5. **レビュー**（並行、新規コンテキスト）: `herdr tab create --workspace <ws> --label review --no-focus` の root pane に `<slug>-rq` を起動し `/review:quality-review <base>..HEAD` を起動引数で渡す。root pane を右に分割し `herdr pane run <pane> "bash ${CLAUDE_PLUGIN_ROOT}/skills/ship/scripts/codex-review.sh <base> <実行ディレクトリ>/03-review-codex.md"` を実行し、`herdr pane wait-output <pane> --match SHIP_CODEX_DONE` で待つ。`git diff --stat <base>...HEAD` が API・サーバー・認証認可・インフラ・マイグレーション・秘密情報・権限に関わるパスを含むか、設計書がそれらに触れていれば root pane を下に分割し `<slug>-rs` で `/review:security-review <base>..HEAD`（`--skip security` / `--with security` が優先）。Claude 側は `03-review-quality.md` / `03-review-security.md` に書かせる。Codex が失敗したら残りで続け、報告に書く。終わったレビュアーは `herdr agent send-keys <名前> ctrl+c ctrl+c` で終了させる。タブは閉じない（ユーザーが結果を見る）。
+5. **レビュー**（並行、新規コンテキスト）: `herdr tab create --workspace <ws> --label review --no-focus` の root pane に `<slug>-rq` を起動し、idle を待ってから `/review:quality-review <base>..HEAD` を `agent prompt` で送る。root pane を右に分割し `herdr pane run <pane> "bash ${CLAUDE_PLUGIN_ROOT}/skills/ship/scripts/codex-review.sh <base> <実行ディレクトリ>/03-review-codex.md"` を実行し、`herdr pane wait-output <pane> --match SHIP_CODEX_DONE` で待つ。`git diff --stat <base>...HEAD` が API・サーバー・認証認可・インフラ・マイグレーション・秘密情報・権限に関わるパスを含むか、設計書がそれらに触れていれば root pane を下に分割し `<slug>-rs` で `/review:security-review <base>..HEAD`（`--skip security` / `--with security` が優先）。Claude 側は `03-review-quality.md` / `03-review-security.md` に書かせる。Codex が失敗したら残りで続け、報告に書く。終わったレビュアーは `herdr agent send-keys <名前> ctrl+c ctrl+c` で終了させる。タブは閉じない（ユーザーが結果を見る）。
 6. **照合**（impl）: 前置き → `/review:review-response <03-review-*.md のパス群>` → `04-review-response.md`。
 7. **修正**（impl）: worker-prompts の指示（対応推奨・方針を変えて対応 を修正してコミットし、他は一覧に残す）→ `05-fix.md`。1 回限り。
 8. **仕上げ**（impl）: `/dev-toolkit:comment-prune <branch>`（引数はこのワークツリーのブランチ名。ベースが既定ブランチでなければ `<branch> 比較元は <base>` と続ける。`--skip comment-prune` で省略）→ 変更があれば `/dev-toolkit:commit`。`--with test-quality` のときだけ `/review:test-quality <変更したテストのパス>` で計画ファイルを作らせ、その項目を適用させる → `06-finish.md`。

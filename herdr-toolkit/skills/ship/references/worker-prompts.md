@@ -22,7 +22,7 @@
 
 ## ステージ 5: レビュー（新規コンテキストの Claude）
 
-起動引数で `/review:quality-review <base>..HEAD`（または `/review:security-review <base>..HEAD`）を渡す。idle になったら「結果の書き出し」を 03-review-quality.md / 03-review-security.md 宛てに送る。
+起動して idle を待ってから `/review:quality-review <base>..HEAD`（または `/review:security-review <base>..HEAD`）を `agent prompt --wait` で送る（前置きは不要。新規コンテキストで判断させるため）。完了したら「結果の書き出し」を 03-review-quality.md / 03-review-security.md 宛てに送る。
 
 ## ステージ 6: 照合
 
