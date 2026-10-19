@@ -1,11 +1,10 @@
 {
   "name": "spec-toolkit",
-  "version": "0.15.0",
+  "version": "0.19.2",
   "description": "要求仕様書から実装設計書の作成、その実装(フェーズ単位/全フェーズ連続)までを担うスキル群を集約したプラグイン",
   "agents": [
     "./agents/greenfield-architect.md",
-    "./agents/brownfield-architect.md",
-    "./agents/domain-first-architect.md",
+    "./agents/design-critic.md",
     "./agents/impact-investigator.md",
     "./agents/implementation-engineer.md",
     "./agents/completion-verifier.md"
