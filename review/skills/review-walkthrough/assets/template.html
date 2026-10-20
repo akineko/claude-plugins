@@ -485,6 +485,31 @@ function openExport() {
   document.getElementById('modal').hidden = false;
 }
 
+/* ================= .md のダウンロード =================
+   ローカルで開いたファイルには window.claude が無く、Blob のリンクで保存する。
+   claude.ai のアーティファクトではリンクによる保存が効かないので、downloads capability で保存する。
+   capability を宣言せずに公開されたなど、使えないビューではボタンを隠す。 */
+const MD_FILENAME = 'review-feedback.md';
+function blobDownload(md) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+  a.download = MD_FILENAME;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function bindDownload(btn) {
+  let save = blobDownload;
+  if (window.claude?.use) {
+    btn.hidden = true;
+    window.claude.use('downloads').then(dl => {
+      if (!dl) return;
+      save = md => dl.save({ filename: MD_FILENAME, data: md })
+        .catch(e => { if (e?.code !== 'declined') toast('保存できませんでした'); });
+      btn.hidden = false;
+    }, () => {});
+  }
+  btn.addEventListener('click', () => save(buildMarkdown()));
+}
+
 /* ================= イベント ================= */
 function bind() {
   document.addEventListener('click', e => {
@@ -503,12 +528,7 @@ function bind() {
   document.getElementById('md-copy').addEventListener('click', () => {
     navigator.clipboard?.writeText(buildMarkdown()).then(() => toast('コピーしました'));
   });
-  document.getElementById('md-dl').addEventListener('click', () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([buildMarkdown()], { type: 'text/markdown' }));
-    a.download = 'review-feedback.md';
-    a.click(); URL.revokeObjectURL(a.href);
-  });
+  bindDownload(document.getElementById('md-dl'));
   document.getElementById('btn-theme').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;

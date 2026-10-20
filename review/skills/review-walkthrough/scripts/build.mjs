@@ -522,7 +522,9 @@ function cmdRender(opts) {
   const bodyHtml = body.join('\n');
   fs.writeFileSync(path.join(dataDir, 'body.html'), bodyHtml);
   const json = JSON.stringify(meta).replace(/</g, '\\u003c');
+  // アーティファクトとして公開したときの一覧の名前は、スクリプトが書き換える前の <title> から取られる
   const html = tpl
+    .replace(/<title>[^<]*<\/title>/, () => '<title>Walkthrough: ' + escHtml(meta.title) + '</title>')
     .replace(/\/\*__WALKTHROUGH_DATA__\*\/[\s\S]*?\/\*__WALKTHROUGH_DATA_END__\*\//, () => json)
     .replace('<!--__WALKTHROUGH_BODY__-->', () => bodyHtml);
   fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
