@@ -59,6 +59,10 @@
     {
       "name": "explain",
       "source": "./explain"
+    },
+    {
+      "name": "audit",
+      "source": "./audit"
     }
   ]
 }

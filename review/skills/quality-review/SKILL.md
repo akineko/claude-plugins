@@ -1,13 +1,13 @@
 ---
 name: quality-review
-description: コードの変更を正確性・設計保守性・パフォーマンスの3観点でサブエージェントに並列レビューさせ、メインが周辺コードと背景を踏まえて対応要否を統合判断する。セキュリティ脆弱性は対象外（security-review / security-audit を案内）。
+description: コードの変更を正確性・設計保守性・パフォーマンスの3観点でサブエージェントに並列レビューさせ、メインが周辺コードと背景を踏まえて対応要否を統合判断する。セキュリティ脆弱性は対象外（security-review を案内）。
 argument-hint: "[対象 (未指定=未コミット変更 / staged / unstaged / コミット / 範囲 / ブランチ / PR番号 / パス)]"
 disable-model-invocation: true
 ---
 
 # quality-review
 
-変更を観点別の独立レビュアーに見させ、あなたが周辺コードと変更の目的を踏まえて各指摘の扱いを裁定する。セキュリティ脆弱性は対象外で、気づいたら security-review / security-audit を案内する。
+変更を観点別の独立レビュアーに見させ、あなたが周辺コードと変更の目的を踏まえて各指摘の扱いを裁定する。セキュリティ脆弱性は対象外で、気づいたら security-review を案内する。
 
 ## 対象とレビュアー
 

@@ -4,7 +4,7 @@
 
 ## 役割と位置づけ
 
-quality-review・quality-fix・security-review・security-audit・test-quality が、観点（レーン・攻撃面・フレームワーク・コンポーネント・横断の突き合わせ）を1つずつ割り当てて起動する汎用の読み取り専用レビュアー。観点の定義と出力項目は各 SKILL.md が持つ。
+quality-review・quality-fix・security-review・test-quality が、観点（レーン・攻撃面・コンポーネント・横断の突き合わせ）を1つずつ割り当てて起動する汎用の読み取り専用レビュアー。観点の定義と出力項目は各 SKILL.md が持つ。
 
 ## 中核的な設計判断
 
@@ -30,3 +30,4 @@ quality-review・quality-fix・security-review・security-audit・test-quality �
 - 2026-09-25: 新規作成（最小構成の実験版。10体を統合）。
 - 2026-10-09: test-quality が test-refactor を統合した際、旧 test-refactor-cross-analyzer（検証インベントリの横断の突き合わせ）もこのエージェントに寄せた。規則は test-quality の SKILL.md から依頼で渡す。
 - 2026-10-11: test-audit を test-quality に統合した。コンポーネントごとの保護の判定は、test-quality の保護の調査として引き続きこのエージェントが担う。
+- 2026-10-29: security-audit を audit プラグインへ移した。audit は同じ定義を複製した `audit:reviewer` を使う。
