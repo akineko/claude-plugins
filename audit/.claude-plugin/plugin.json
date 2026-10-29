@@ -1,6 +1,6 @@
 {
   "name": "audit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "リポジトリ全体の公開セキュリティフレームワークへの準拠監査と、監査結果への対応管理を行うプラグイン",
   "agents": [
     "./agents/reviewer.md"

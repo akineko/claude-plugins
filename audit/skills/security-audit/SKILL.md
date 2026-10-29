@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: リポジトリ全体や特定サービスを対象に、公開セキュリティフレームワーク（OWASP ASVS・各種 Top 10・MASVS・CIS 等）への準拠状況をコンポーネント×フレームワーク単位で並列監査し、カバレッジ・マトリクスと違反レポートを生成する。差分単位の脆弱性レビューは review プラグインの security-review、検出後の対応管理は audit-tracking。
+description: リポジトリ全体や特定サービスを対象に、公開セキュリティフレームワーク（OWASP ASVS・各種 Top 10・MASVS・CIS 等）への準拠状況をコンポーネント×フレームワーク単位で並列監査し、カバレッジ・マトリクスと違反レポートを生成する。検出後の対応管理は audit-tracking。
 argument-hint: "[対象 (未指定=リポジトリ全体 / パス / フレームワーク名 / 関心事)]"
 disable-model-invocation: true
 ---
