@@ -43,7 +43,7 @@
 
 ### 検証は `claude plugin eval` を優先し、skill-creator は前提にしない
 - **決定**: 組み込みの `claude plugin eval` で、新旧を同じモデル・同じケースで回して比べる。skill-creator は、インストールされていれば補助として使う。どちらも無ければ手作業で比べる。
-- **却下した代替案**: (a) skill-creator を前提にする — インストールしていない利用者がいる。(b) 組み込みの claude-api スキルの `/claude-api build-eval`・`/claude-api hillclimb`（2026-09-28 公開）— 対象は Claude API を使うアプリで、ランナーを対象のコードベースに作る。Claude Code のスキル・プラグインは `claude plugin eval` が読み込んで実行でき、スキルやエージェントもその中で動く。hillclimb の自動の反復改善は、スコアが上がる変更を足していく方向で、最小化と観察表で戻す行を選ぶ本スキルの方針と合わない。ケースの集め方（実運用の記録を優先する）と、採点を先に検証する考え方だけを eval.md に取り入れた（記事の要約で比べたもので、claude-api スキル自体は読んでいない）。(c) サブエージェントの中で検証を回し、入れ子の起動を中継する — 実験で使ったが手順が重く、`claude plugin eval` では要らない見込み。手口は eval.md の末尾に残した。
+- **却下した代替案**: (a) skill-creator を前提にする — インストールしていない利用者がいる。(b) 組み込みの claude-api スキルの `/claude-api build-eval`・`/claude-api hillclimb`（2026-09-28 公開）— 対象は Claude API を使うアプリで、ランナーを対象のコードベースに作る。Claude Code のスキル・プラグインは `claude plugin eval` が読み込んで実行でき、スキルやエージェントもその中で動く。hillclimb の自動の反復改善は、スコアが上がる変更を足していく方向で、最小化と観察表で戻す行を選ぶ本スキルの方針と合わない。ケースの集め方（実運用の記録を優先する）と、採点を先に検証する考え方だけを eval.md に取り入れた（記事の要約で比べたもので、claude-api スキル自体は読んでいない）。(c) サブエージェントの中で検証を回し、入れ子の起動を中継する — 実験で使ったが手順が重く、`claude plugin eval` では要らない（2026-11-02 に same-page の最小化で確認。eval.md 参照）。手口は eval.md の末尾に残した。
 - **出所**: ユーザー要望（2026-10-03）と `claude plugin eval --help`（Claude Code 2.1.288）。
 
 ### 観察表と eval の作業場所は対象の外に置く

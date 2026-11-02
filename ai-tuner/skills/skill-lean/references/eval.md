@@ -4,7 +4,7 @@ skill-lean の手順6で使う。CLI の記述は Claude Code 2.1.288 の `--hel
 
 ## 使う手段（上から順に）
 
-1. **`claude plugin eval`**（組み込み）。プラグイン単位で、1回の実行ごとに独立した claude を起動し、対象のプラグインだけを読み込んで、ケースの判定を JSON と HTML に出す。プラグインのスキルやエージェントもその中で動く（入れ子のサブエージェントの中継は要らない見込み。未確認）。
+1. **`claude plugin eval`**（組み込み）。プラグイン単位で、1回の実行ごとに独立した claude を起動し、対象のプラグインだけを読み込んで、ケースの判定を JSON と HTML に出す。プラグインのスキルやエージェントもその中で動く。スキルが Agent ツールで起動するプラグインのサブエージェントも eval の中で動き、中継は要らない（`allowed_tools` に `Agent` を入れる。same-page の監査エージェントが 9 回中 9 回起動した。Claude Code 2.1.316 で確認、2026-11-02）。
 2. **skill-creator**。インストールされていれば、ケースの設計や結果の閲覧に使ってよい。前提にはしない。
 3. **手作業**。上の2つが使えないときは、同じ依頼を旧版と新版それぞれの新しいセッションで回し、観察表の症状を目で数える。
 
@@ -14,7 +14,7 @@ skill-lean の手順6で使う。CLI の記述は Claude Code 2.1.288 の `--hel
 
 - 雛形: 対象のプラグインのディレクトリで `claude plugin eval init --bare <name>` を実行すると、`evals/<name>/prompt.md` と `evals/<name>/graders/criteria.md` ができる。`claude plugin eval init`（対話）は、入力の集め方と判定の設計を聞き取りで進める。
 - `prompt.md` の frontmatter の既定は `allowed_tools: [Read, Glob, Grep, Skill]`。`allowed_tools` で許可されるのは読み取り系（`Agent`・タスク系を含む）だけで、`Bash`・`Write`・`Edit`・`WebFetch`・`WebSearch` は `allowed_tools` に書いても、実行時に `--allow-tools Write Bash` のように許可しないと使えない。許可は全ケースに効く。`--allow-tools` は値を複数取るので、対象のパスより後に書く。許可が足りないと、ファイルを判定するケースは開始時に「no tool the run may use can create one」と警告され、全件が不合格になる（Claude Code 2.1.296 で確認、2026-10-11）。
-- 観察表の1行を、1つ以上の判定にする（判定の種類と欄の書き方は Claude Code の公式の参照による。regex・tool_used の細かい欄は未確認なので、最初のケースで1回回して判定が効くか確かめる）。
+- 観察表の1行を、1つ以上の判定にする（判定の種類と欄の書き方は Claude Code の公式の参照による。確かめた欄: regex は `target: { source: file, path: ... }` と `match: "count:N"` / `not_contains`、tool_used は `tool: Agent` と `min: 1`。それ以外の欄は、最初のケースで1回回して判定が効くか確かめる）。
   - 書式の症状（太字・見出しの順序・表かリストか）: `type: regex`（`match: count:N` / `not_contains` など）で、最後のメッセージか生成ファイルを見る。
   - 判断の症状（指摘の捻り出し・重大度の妥当さ）: `type: llm` に、合格の条件を具体的に書く。
   - 手順の症状（あるスキルを起動したか・順序）: `type: tool_used` / `tool_order`。
