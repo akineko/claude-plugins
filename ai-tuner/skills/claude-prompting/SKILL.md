@@ -1,6 +1,6 @@
 ---
 name: claude-prompting
-description: Claude Code の指示文書（CLAUDE.md / .claude/rules/*.md / SKILL.md / サブエージェント定義）を、現行 Claude モデル（Opus 5.5 / Opus 5 / Fable 5.1）の公式プロンプティングガイドに照らして、追加の要否判断・削減・作成ガイド・改善提案するスキル。モデルが既定でやることの指示や、一方のモデルで裏目に出る抑制・増幅指示を引き算し、モデルが導出できない事実だけを適切なファイルに残す。ユーザーが「CLAUDE.md にこれを追加したい／追加すべきか」「CLAUDE.md や rules をレビュー・削減して」「このルール、効いてない気がする」「スキル／エージェント定義を今のベストプラクティスに合わせて」「Claude 向けに指示を最適化して」と言ったとき、および SKILL.md やエージェント定義を新規作成・改修する作業の途中で使う。単発の依頼文は prompt-brief、スキル作成の工程・eval・description 最適化は skill-creator、スキル・プラグインを最小構成に作り直して eval で確かめるのは skill-lean の領分。
+description: Claude Code の指示文書（CLAUDE.md / .claude/rules/*.md / SKILL.md / サブエージェント定義）を、現行 Claude モデル（Opus 5.5 / Opus 5 / Fable 5.2）の公式プロンプティングガイドに照らして、追加の要否判断・削減・作成ガイド・改善提案するスキル。モデルが既定でやることの指示や、一方のモデルで裏目に出る抑制・増幅指示を引き算し、モデルが導出できない事実だけを適切なファイルに残す。ユーザーが「CLAUDE.md にこれを追加したい／追加すべきか」「CLAUDE.md や rules をレビュー・削減して」「このルール、効いてない気がする」「スキル／エージェント定義を今のベストプラクティスに合わせて」「Claude 向けに指示を最適化して」と言ったとき、および SKILL.md やエージェント定義を新規作成・改修する作業の途中で使う。単発の依頼文は prompt-brief、スキル作成の工程・eval・description 最適化は skill-creator、スキル・プラグインを最小構成に作り直して eval で確かめるのは skill-lean の領分。
 ---
 
 # Claude Prompting
@@ -14,18 +14,18 @@ Claude Code が読む指示文書を、対象モデルの**実際の挙動**に�
 | 判定 | 条件 |
 |---|---|
 | 両モデル対応（既定） | CLAUDE.md / rules 全般。`model:` を持たない、または `model: inherit` のスキル・エージェント |
-| モデル固定 | エージェント定義・スキル frontmatter の `model:` が特定モデル（`opus` / `fable` / モデル ID）を指す。またはユーザーが対象モデルを明示。エイリアスはそのファミリーの最新版（`opus` は現在 Opus 5.5）に解決される |
+| モデル固定 | エージェント定義・スキル frontmatter の `model:` が特定モデル（`opus` / `fable` / モデル ID）を指す。またはユーザーが対象モデルを明示。エイリアスはそのファミリーの最新版（現在は Opus 5.5 / Fable 5.2）として扱う |
 
-- 両モデル対応では、進捗報告のように Opus 5 と Fable 5.1 が逆方向に振れる軸と、書式のように片方にだけ強い傾向がある軸に注意し、片方向の抑制・増幅指示を避けて「望む振る舞いの肯定的な記述」にする（§2 の判定 2）。
-- モデル固定では、そのモデルのページ写し（`references/opus-5-5.md` / `references/opus-5.md` / `references/fable-5-1.md`）の文例を優先して使う。Opus 5.5 のページは Opus 5 との差分だけなので、Opus 5.5 固定では両方を読む。
-- 対象モデルが references に無い（Sonnet 5、新世代など）場合は `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<model>` を fetch してから判定する。
+- 両モデル対応では、進捗報告やスコープのように Opus 系と Fable 系が逆方向に振れる軸と、承認ルールのように片方にだけ強い傾向がある軸に注意し、片方向の抑制・増幅指示を避けて「望む振る舞いの肯定的な記述」にする（§2 の判定 2）。
+- モデル固定では、そのモデルのページ写し（`references/opus-5-5.md` / `references/opus-5.md` / `references/fable-5-2.md`）の文例を優先して使う。Opus 5.5 のページは Opus 5 との差分だけなので、Opus 5.5 固定では両方を読む。
+- 対象モデルが references に無い（Sonnet 系、前の版、新世代など）場合は `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<model>` を fetch してから判定する。
 
 ## 2. 判定手順（指示 1 件ごと）
 
 追加候補も既存の行も、この順で判定する。判定 1・2 は **`references/behaviors.md` の挙動マトリクスを読んで**行う（必読）。
 
 1. **既定挙動か**: 対象モデルが指示なしでやること（自己検証、自己訂正、並列ツール呼び出し、コード読解前の調査、サブエージェント委譲など）は**削除**する。重ねると過剰検証・過剰トリガーでコストだけ増える。
-2. **裏目に出るか**: 抑制・増幅の指示（「〜するな」「必ず〜せよ」「〜のみ」「保守的に」「CRITICAL / MUST」）は、字義通りに効きすぎるか、他方のモデルで逆効果になる。**望む振る舞いの肯定的な記述に書き換える**。強調語は不可逆操作の禁止 1〜2 箇所に限る。
+2. **裏目に出るか**: 抑制・増幅の指示（「〜するな」「必ず〜せよ」「〜のみ」「保守的に」「CRITICAL / MUST」）は、字義通りに効きすぎるか、他方のモデルで逆効果になる。**望む振る舞いの肯定的な記述に書き換える**。禁止や承認のルールを残すなら、対象の操作を正確に名指しし、理由と例外をそのルールの中に書く。強調語は不可逆操作の禁止 1〜2 箇所に限る。
 3. **導出可能か**: コード・リポジトリ構成・言語の標準慣行から分かること（ディレクトリ構成、ライブラリの使い方、「clean code を書く」）は**削除**する。「この行を消したら Claude がミスをするか」で判断する。
 4. **残す**: モデルが導出できない情報（推測不能なコマンド、標準と異なる独自規約、罠、外部制約、判断基準・優先順位、確認が必要な操作のリスト）は**置き場所を決める**（`references/placement.md` §1）。
 5. **残す指示の書き方**: 検証可能な具体性（「2 スペース」「`pnpm test:int`」）。理由を 1 文添える（理由があれば未知のケースにも応用される）。否定形より肯定形。出力形式・トーンの制御には 3〜5 個の例。
@@ -103,11 +103,13 @@ skill-creator 等で SKILL.md やエージェント定義を書いている途�
 レビューで重点的に探す。いずれも現行モデルでは不要か逆効果（根拠と書き換え先は `references/behaviors.md`）。
 
 - 汎用の検証・再確認指示: 「double-check」「最終検証ステップを入れる」「サブエージェントで検証」
-- 思考の指示: 「step by step で考えて」「考えるな／推論を出すな」
+- 思考の指示: 「step by step で考えて」「推論を書き出して」「考えるな／熟考せず直接答えて」（思考量は effort で決める）
 - ナレーション抑制: 「結果は最後にまとめて報告」「途中経過を書くな」
-- 書式禁止: 「箇条書き・太字を使うな」「Markdown 禁止」
+- 書式禁止と文体の固い上限: 「箇条書き・太字を使うな」「Markdown 禁止」「1 文 N 語以内」
 - 報告の絞り込み: 「重大なもののみ報告」「保守的に」「確信があるものだけ」
 - 過剰トリガー: 「CRITICAL: You MUST use」「迷ったら〜を使え」「デフォルトで〜ツールを使う」
+- 委譲を促す常設の指示: 「まずサブエージェントに任せる」「調査は並列のサブエージェントで」
+- 溜まった注意書き: 理由の分からない「never」ルール、一度の失敗から書かれた広い禁止（「リトライしない」「エラーが出たら止まる」）、対象が広すぎる承認ルール（「外部に影響する操作は確認」）。CLAUDE.md・rules のほか、メモリやノートにも溜まる
 - 網羅を煽る修飾: 「徹底的に」「すべてのケースを考慮して」（スコープ拡大を助長）
 - 導出可能な記述: ディレクトリ構成の列挙、依存ライブラリ一覧、自明な実践
 
@@ -115,14 +117,14 @@ skill-creator 等で SKILL.md やエージェント定義を書いている途�
 
 | ファイル | 読むタイミング |
 |---|---|
-| `references/behaviors.md` | §2 の判定 1・2 で必ず。軸別に Opus 5 / Fable 5.1 の挙動と両対応の書き方をまとめた表 |
-| `references/opus-5-5.md` / `references/opus-5.md` / `references/fable-5-1.md` | モデル固定のとき、または公式の文例（英語原文）が必要なとき |
+| `references/behaviors.md` | §2 の判定 1・2 で必ず。軸別に Opus 系と Fable 系の挙動と両対応の書き方をまとめた表 |
+| `references/opus-5-5.md` / `references/opus-5.md` / `references/fable-5-2.md` | モデル固定のとき、または公式の文例（英語原文）が必要なとき |
 | `references/placement.md` | §2 の判定 4 と、スキル・エージェントの種別チェック |
 
 一次情報（references の出典。確認日は各ファイル先頭に記載）:
 
 - 共通ベストプラクティス: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
-- モデル別ガイド: `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<model>`（`opus-5-5`、`opus-5`、`fable-5-1`）
+- モデル別ガイド: `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<model>`（`opus-5-5`、`opus-5`、`fable-5-2`）
 - Claude Code: https://code.claude.com/docs/en/memory 、同 `/skills`、`/sub-agents`、`/best-practices`、`/features-overview`
 
-エッジケースや references に無いモデル・機能に当たったら原典を fetch する。references の記述はモデル世代で陳腐化するため、新モデルのガイドが公開されたら `references/<model>.md` を追加し、`behaviors.md` の各軸にそのモデルの記載を足す。
+エッジケースや references に無いモデル・機能に当たったら原典を fetch する。references の記述はモデル世代で陳腐化するため、新モデルのガイドが公開されたら `references/<model>.md` を追加し、`behaviors.md` の各軸をそのモデルの記載に改める。references に残すのは各系統の最新版だけで、前の版の写しと記載は削除する。最新版のページが前の版との差分として書かれている場合に限り、土台になる前の版も残す（現在は Opus 5.5 に対する Opus 5）。

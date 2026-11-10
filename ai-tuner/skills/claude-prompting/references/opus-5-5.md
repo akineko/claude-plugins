@@ -1,6 +1,6 @@
 # Prompting Claude Opus 5.5（公式ページの写し）
 
-出典: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5 （確認日: 2026-09-23）
+出典: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5 （確認日: 2026-11-10）
 
 読むタイミング: モデル固定（`model: opus` / `claude-opus-5-5`）の文書を扱うとき、または公式の文例の原文が必要なとき。両モデル対応の判定は `behaviors.md`。
 
@@ -28,7 +28,7 @@ API・ハーネス層の節（effort、thinking 無効前提のプロンプト�
 
 複数パートの長いタスクで、進捗報告のテキストでターンを終える（`stop_reason: "end_turn"`）ことがある。無人ループがこれをタスク完了と見なすとそこで止まる。
 
-ハーネス側: テキストのみで終わったターンは「報告」として扱い、未完了項目をチェックリスト（to-do ツールやファイル）で持ち、開いている項目が残りブロッカーの記載も無ければ、未完了項目を名指しした短い user メッセージで続行させる。自動続行は同じタスクで 2〜3 回まで（本当に詰まった実行は止めて人が見る）。バックグラウンドのコマンドやサブエージェントが動いている間はタスク完了と見なさない。
+ハーネス側: テキストのみで終わったターンは「報告」として扱い、未完了項目をチェックリスト（to-do ツールやファイル）で持ち、開いている項目が残りブロッカーの記載も無ければ、未完了項目を名指しした短い user メッセージで続行させる。完了条件を先に定め、別の小さなモデルにターンの終わりごとに照合させて、未達の理由を次の user メッセージとして返す形でもよい。自動続行は同じタスクで 2〜3 回まで（本当に詰まった実行は止めて人が見る）。バックグラウンドのコマンドやサブエージェントが動いている間はタスク完了と見なさない。
 
 ```text
 Your task list still has open items: migrate the remaining two endpoints and update their tests. Continue with them. If one is blocked, say what is blocking it.

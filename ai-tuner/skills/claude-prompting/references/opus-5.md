@@ -1,6 +1,6 @@
 # Prompting Claude Opus 5（公式ページの写し）
 
-出典: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5 （確認日: 2026-09-22）
+出典: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5 （確認日: 2026-11-10）
 
 読むタイミング: モデル固定（`model: opus` / `claude-opus-5`）の文書を扱うとき、または公式の文例の原文が必要なとき。両モデル対応の判定は `behaviors.md`。
 
@@ -93,3 +93,7 @@ When you use a tool, you may say a brief sentence first. If no tool can express 
 ```
 
 thinking タグを名指しで禁止する指示は、一般的な形より効かないので避ける。
+
+## 応答に推論を書かせる指示
+
+プロンプト、スキル、ツール説明文が、思考や推論を逐語または決まった形式で書くよう求めると、`reasoning_extraction` の拒否カテゴリで拒否されうる。答えの短い説明か、取った行動の要約を求める形にする。推論が必要なら thinking をオンのままにし、要約された thinking ブロック（`display: "summarized"`）を読む。
