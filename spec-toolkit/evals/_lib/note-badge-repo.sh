@@ -82,13 +82,5 @@ cat > docs/plans/note-count-badge.md <<MD
 該当なし
 MD
 
-# eval のサンドボックスは作業ディレクトリに .bashrc や .claude/ などを置くので、ルート直下のドットファイルを除外して
-# 作業ツリーをきれいに保つ（汚れていると、implementation は仕様どおり開始前の確認で止まる）。
-printf '/.*\n!/.gitignore\n' > .gitignore
-
-git init -q
-git -c user.name=eval -c user.email=eval@example.com add -A
-git -c user.name=eval -c user.email=eval@example.com commit -qm "chore: 施設管理アプリの初期構成"
-git config user.name eval
-git config user.email eval@example.com
+bash "$lib/git-init.sh" "chore: 施設管理アプリの初期構成"
 

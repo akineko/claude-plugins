@@ -12,7 +12,7 @@ Claude Code のサブエージェントはさらにサブエージェントを�
 
 ## スキル一覧
 
-- `/herdr-toolkit:ship <設計書のパス>`: 確定済みの設計書（spec-toolkit の実装設計書・設計メモ、または同じ構成の文書）を渡すと、ワークツリー作成 → 実装 → 実機確認 → 独立レビュー（Claude Code の quality-review / security-review と Codex）→ レビュー対応 → 仕上げ → PR 作成 → 差異報告までを無人で完走する。ワークツリーは herdr のワークスペースとして開いたまま残り、完了後そのまま続きの作業ができる。
+- `/herdr-toolkit:ship <設計書のパス>`: 確定済みの設計書（spec-toolkit の実装設計書・設計メモ、または他の形式の設計書）を渡すと、ワークツリー作成 → 実装 → 実機確認 → 独立レビュー（Claude Code の quality-review / security-review と Codex）→ レビュー対応 → 仕上げ → PR 作成 → 差異報告までを無人で完走する。ワークツリーは herdr のワークスペースとして開いたまま残り、完了後そのまま続きの作業ができる。
 
 - `/herdr-toolkit:workdocs [plans|agreements] [open|show|rm <番号>...|close]`: gitignore した作業文書ディレクトリ（`docs/plans/`・`docs/agreements/`）の文書を番号付きで一覧し、herdr の分割ペインの `$EDITOR` で開く、要点を出す、30 日期限のゴミ箱へ移す。gitui で未追跡ファイルを眺めて片付ける運用の置き換え。
 
@@ -26,6 +26,6 @@ ship が依存するスキル: spec-toolkit の `implementation`、review の `q
 /herdr-toolkit:ship docs/plans/favorite-products.md --with adr --skip verify
 ```
 
-設計書の作成は spec-toolkit で行う。チャットで固めた設計や他形式の設計書は `/spec-toolkit:design-intake` で設計メモに変換してから渡す。
+設計書の作成は spec-toolkit で行う。他の形式の設計書もそのまま渡せる（実装計画が無ければ、spec-toolkit の implementation が計画ファイルを起こす）。チャットで固めた設計は、ファイルにしてから渡す（ワーカーは会話を見られないため）。
 
 実行中の状態と各段の結果は `${XDG_STATE_HOME:-~/.local/state}/herdr-toolkit/<repo>-<branch>/` に残る。

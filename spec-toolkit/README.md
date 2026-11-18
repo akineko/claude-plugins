@@ -32,9 +32,9 @@ docs/plans/<機能名>/
 
 小規模な機能追加・修正(振る舞いのまとまりが1〜2個、設計バッチ1個相当)は、[1]〜[4] 相当を1実行に集約した quick-design で進められる。成果物は `docs/plans/<機能名>.md` の1ファイルで、`## 2`〜`## 5` が実装設計書と同一構造のため、そのまま [5] の implementation に渡せる。規模が目安を超えると判定した場合は完走せず、request-spec からのフルパイプラインを案内する(基準は quick-design の SKILL.md「規模の判定」参照)。
 
-## 変換: design-intake
+## 外部の設計から実装する
 
-チャットで固めた設計や他ツールで書いた設計書を、quick-design の設計メモと同じ構成の `docs/plans/<機能名>.md` に変換して保存する。新しい設計判断はせず、出所に無い箇所は未決・仮置きとして可視化し、実装計画が無ければ確定仕様から起こして確認する。成果物はそのまま [5] の implementation に渡せる。
+[5] の implementation は、spec-toolkit 以外の形式の設計書や、会話で合意した設計もそのまま受け付ける。設計にフェーズ毎の完了条件が揃っていなければ、設計書は書き換えずに、実装計画（と会話の設計の抜き書き）を `docs/plans/<対象>-implementation.md` に作り、開始前に確認してから実装する。設計にある適用・配備などの実環境の操作は実行せず、人手確認に回す。
 
 ## スキル一覧
 
@@ -44,9 +44,8 @@ docs/plans/<機能名>/
 | feature-options | 要求仕様書からユーザー目線での機能の実現方法の選択肢を洗い出し選定し、機能設計書にまとめる | request-spec.md | 機能につき1回 |
 | impact-analysis | 機能設計書から変更点・影響範囲・コードベース上の関連箇所・設計トピック・設計バッチを整理し、影響分析書にまとめる | feature-options.md | 機能につき1回 |
 | implementation-design | 影響分析書の設計バッチを、骨格設計→詳細設計の2段階で実装設計書に落とす | impact-analysis.md | 設計バッチ数だけ繰り返す(1実行=1バッチ) |
-| implementation | 実装設計書の実装計画を実装し、独立した検証まで行う。フェーズ番号ありで1フェーズ、なしで全フェーズをコミットしながら完走する | implementation-design-*.md または quick-design の設計メモ (+フェーズ番号) | フェーズ毎、または設計書につき1回 |
+| implementation | 確定した設計をフェーズ毎に実装し、独立した検証まで行う。フェーズ番号ありで1フェーズ、なしで全フェーズをコミットしながら完走する | 任意の形式の設計書、または会話の設計 (+フェーズ番号) | フェーズ毎、または設計書につき1回 |
 | quick-design | 小規模な機能追加・修正向けに、要求整理〜実装設計([1]〜[4]相当)を1実行・1ファイルで完結させる軽量版 | 要望のテキストまたはパス | 機能につき1回 |
-| design-intake | 会話で合意した設計や他形式の設計書を、設計判断を加えずに quick-design と同じ構成の設計メモへ変換する | 会話の設計内容、または設計書のパス | 機能につき1回 |
 
 ## 使い方
 
@@ -60,13 +59,13 @@ docs/plans/<機能名>/
 /spec-toolkit:implementation docs/plans/favorite-products/implementation-design-persistence.md 1
 /spec-toolkit:implementation docs/plans/favorite-products/implementation-design-persistence.md
 /spec-toolkit:quick-design "商品一覧カードに在庫数を表示したい"
-/spec-toolkit:design-intake
-/spec-toolkit:design-intake docs/notes/stock-badge-design.md --name stock-badge
+/spec-toolkit:implementation docs/notes/stock-badge-design.md
+/spec-toolkit:implementation
 ```
 
 前段の成果物が無い、または必須セクションが欠けている場合、各スキルは**入口ガード**で止まり、前段スキルを実施するようユーザーに案内する(自分で代行して埋めない)。
 
-**途中参加**: パイプラインの前段を spec-toolkit で作らず、既存の手書きドキュメント(議事録・別ツールの設計書など)から始めたい場合も、対象スキルの `assets/` 配下テンプレートと同じフォーマット・セクション構成に整っていれば、その段からパイプラインに合流できる。
+**途中参加**: パイプラインの前段を spec-toolkit で作らず、既存の手書きドキュメント(議事録・別ツールの設計書など)から始めたい場合も、対象スキルの `assets/` 配下テンプレートと同じフォーマット・セクション構成に整っていれば、その段からパイプラインに合流できる。[5] の implementation だけは形式を問わない(上の「外部の設計から実装する」)。
 
 ## 成果物の修正・差し戻しの運用
 
@@ -92,8 +91,8 @@ impact-analysis・implementation-design・implementation・quick-design は、�
 | impact-investigator | impact-analysis, quick-design | 焦点を絞ったコードベース/ドキュメント調査を行い、構造化された事実を返す(設計判断はしない) |
 | greenfield-architect | implementation-design | 骨格設計・詳細設計+実装計画の主設計を担う(既存実装や移行コストを考慮しない、要件を満たす最もシンプルな設計) |
 | design-critic | implementation-design | 呼び出し元が指定した観点(既存整合: 既存パターン・移行コスト・障害リスク・段階導入 / ドメイン: 概念境界・不変条件・用語・概念数)で骨格を批評し、局所修正の提案を返す。観点ごとに別に起動する |
-| implementation-engineer | implementation | 実装設計書の契約(確定仕様)に従い、TDD でコードに変換する(完了判定は行わない) |
-| completion-verifier | implementation | テスト実行・リグレッション確認・設計書契約との整合を、実装者から独立に検証する(コードの修正は行わない) |
+| implementation-engineer | implementation | 設計の契約に従い、TDD でコードに変換する(完了判定は行わない) |
+| completion-verifier | implementation | テスト実行・リグレッション確認・設計の契約との整合を、実装者から独立に検証する(コードの修正は行わない) |
 
 design-critic と completion-verifier は編集ツールを持たない。局所修正提案・検証結果の指摘に留まり、代替設計への差し替えやコード修正はできない立て付けになっている。
 
