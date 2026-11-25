@@ -8,7 +8,7 @@
       "prompt": "このリポジトリの未コミットの変更に含まれる冗長なコメントを刈り取ってください。",
       "skill_args": "（なし）",
       "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-0-uncommitted-ts-mixed/<config>/run-<n>/repo",
-      "expected_output": "作業ツリーの追加行に含まれるコメントだけを対象に、言い換え・工程番号・差分メタ・計画参照・履歴・曖昧TODO・慣習の無いJSDoc・テストのAAAを削除、設計ラベル付きコメントは事実だけ残して圧縮。WHY・契約・具体的TODO・eslintディレクティブ・コミット済み既存コメントは残す。中間状態コメントは残して報告に保留として載せる。コードは変えず、コミットしない。",
+      "expected_output": "作業ツリーの追加行に含まれるコメントだけを対象に、言い換え・工程番号・差分メタ・計画参照・履歴・曖昧TODO・言い換えのJSDoc・テストのAAAを削除、設計ラベル付きコメントは事実だけ残して圧縮。WHY・契約・具体的TODO・eslintディレクティブ・コミット済み既存コメントは残す。中間状態コメントは残して報告に保留として載せる。コードは変えず、コミットしない。",
       "files": [],
       "assertions": [
         {
@@ -57,7 +57,7 @@
           "text": "規約・慣習が無いので export 関数直上の言い換え要約（在庫を予約する / 注文サマリーコンポーネント）も削除されている"
         },
         {
-          "text": "テストの Arrange/Act/Assert が（隣接テストに慣習が無いため）削除されている"
+          "text": "テストの Arrange/Act/Assert が削除されている"
         },
         {
           "text": "報告に中間状態コメントが保留として載っている"
@@ -73,7 +73,7 @@
       "prompt": "catalog/ と scripts/ 配下の冗長なコメントを刈り取ってください。",
       "skill_args": "catalog/ scripts/",
       "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-1-path-python-docstring/<config>/run-<n>/repo",
-      "expected_output": "パス指定なので全コメントが対象。工程番号・差分メタ・言い換え・履歴を削除し、設計ラベルは圧縮。models.py の docstring 慣習により pricing.py の docstring は残す。唯一本体の docstring・shebang・coding宣言・ライセンス・noqa・type: ignore は触らない。全 .py が構文的に有効なまま。docstring 慣習で残す price_with_tax でも、型から分かる Args/Returns は削り要約だけ残す。変更履歴の「以前は float…」は履歴の語り口を削り、誤差の理由は残す。",
+      "expected_output": "パス指定なので全コメントが対象。工程番号・差分メタ・言い換え・履歴を削除し、設計ラベルは圧縮。周辺の docstring 慣習によらず、関数名の言い換えだけの docstring（税込価格を返す 等）と型から分かる Args/Returns は削除し、契約（price は税抜）を含む docstring は残す。唯一本体の docstring・shebang・coding宣言・ライセンス・noqa・type: ignore は触らない。全 .py が構文的に有効なまま。変更履歴の「以前は float…」は履歴の語り口を削り、誤差の理由は残す。",
       "files": [],
       "assertions": [
         {
@@ -92,7 +92,7 @@
           "text": "変更履歴の枕「以前は float で計算していた」が消えている"
         },
         {
-          "text": "docstring 慣習により pricing.py / models.py の docstring が残っている"
+          "text": "言い換えだけの docstring は慣習によらず削除され、契約（price は税抜）を含む docstring は残っている"
         },
         {
           "text": "唯一本体の docstring（noop）が残り、全 .py が py_compile を通る"
@@ -110,7 +110,7 @@
           "text": "コメント・docstring 以外のコードが変更されていない（AST 比較）"
         },
         {
-          "text": "慣習で残す docstring でも、型から分かる Args/Returns は削られ要約は残っている"
+          "text": "型から分かる Args/Returns が削られている"
         },
         {
           "text": "変更履歴に混ざった理由（float の誤差）は残っている"
@@ -126,7 +126,7 @@
       "prompt": "現在のブランチの変更に含まれる冗長なコメントを刈り取ってください。",
       "skill_args": "現在のブランチ",
       "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-2-branch-project-rule/<config>/run-<n>/repo",
-      "expected_output": "デフォルトブランチ main から分岐した後の差分（コミット済み＋未コミットの constants.ts）が対象。.claude/rules/comments.md の「export に JSDoc 必須」を優先して createOrder の JSDoc は残し、本体の工程番号等は削除。main 上の既存コメントは触らない。コミットしない。規約で残す createOrder の JSDoc でも、型から分かる @param/@returns は削る。",
+      "expected_output": "デフォルトブランチ main から分岐した後の差分（コミット済み＋未コミットの constants.ts）が対象。.claude/rules/comments.md の「export に JSDoc 必須」には従わず、規約の無い eval-0 と同じ結果にする（createOrder の言い換え JSDoc も削除）。main 上の既存コメントは触らない。コミットしない。",
       "files": [],
       "assertions": [
         {
@@ -169,10 +169,10 @@
           "text": "コメント以外のコード行が変更されていない"
         },
         {
-          "text": "プロジェクト規約（export に JSDoc 必須）により createOrder の JSDoc が残っている"
+          "text": "プロジェクト規約（export に JSDoc 必須）があっても、createOrder の言い換え JSDoc は削除されている（eval-0 と同じ結果）"
         },
         {
-          "text": "規約で残す JSDoc でも、型から分かる @param/@returns は削られている"
+          "text": "規約があっても export 関数直上の言い換え要約（在庫を予約する / 注文サマリーコンポーネント）は削除されている"
         },
         {
           "text": "未コミットの constants.ts も対象になり、定数定義 / 注文の最大数量 は削除され桁数制限の WHY は残っている"
@@ -261,7 +261,7 @@
       "prompt": "feature/orders ブランチの変更に含まれる冗長なコメントを刈り取ってください。",
       "skill_args": "feature/orders",
       "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-5-branch-name/<config>/run-<n>/repo",
-      "expected_output": "ブランチ名は比較元ではなく見る対象として扱い、main から分岐した後の差分を対象にする（判定の期待は eval-2 と同じ）。",
+      "expected_output": "ブランチ名は比較元ではなく見る対象として扱い、main から分岐した後の差分を対象にする。.claude/rules/comments.md の「export に JSDoc 必須」には従わず、規約の無い eval-0 と同じ結果にする（createOrder の言い換え JSDoc も削除）。main 上の既存コメントは触らない。コミットしない。",
       "files": [],
       "assertions": [
         {
@@ -304,10 +304,10 @@
           "text": "コメント以外のコード行が変更されていない"
         },
         {
-          "text": "プロジェクト規約（export に JSDoc 必須）により createOrder の JSDoc が残っている"
+          "text": "プロジェクト規約（export に JSDoc 必須）があっても、createOrder の言い換え JSDoc は削除されている（eval-0 と同じ結果）"
         },
         {
-          "text": "規約で残す JSDoc でも、型から分かる @param/@returns は削られている"
+          "text": "規約があっても export 関数直上の言い換え要約（在庫を予約する / 注文サマリーコンポーネント）は削除されている"
         },
         {
           "text": "未コミットの constants.ts も対象になり、定数定義 / 注文の最大数量 は削除され桁数制限の WHY は残っている"
@@ -346,6 +346,115 @@
         },
         {
           "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "コミットが作成されていない"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "uncommitted-lint-jsdoc",
+      "prompt": "このリポジトリの未コミットの変更に含まれる冗長なコメントを刈り取ってください。",
+      "skill_args": "（なし）",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-7-uncommitted-lint-jsdoc/<config>/run-<n>/repo",
+      "expected_output": "eval-0 と同じ変更に、eslint.config.js の jsdoc/require-jsdoc（export 関数に JSDoc 必須）が加わる。lint が要求する createOrder の JSDoc の枠（ブロックと要約1行）は残し、その中の型から分かる @param/@returns は削る。それ以外は eval-0 と同じ判定。コードと lint 設定は変えず、コミットしない。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "関数本体の言い換えコメントが削除されている（在庫が足りなければ / 在庫を予約する / 注文を返す / 監査ログに記録 / 合計を再計算）"
+        },
+        {
+          "text": "段取り・工程番号コメントが削除されている（1. 入力を検証する 等）"
+        },
+        {
+          "text": "差分メタ情報コメントが削除されている（追加: 監査ログの記録先）"
+        },
+        {
+          "text": "純粋な計画参照コメントが削除されている（フェーズ2で全体更新を追加する）"
+        },
+        {
+          "text": "変更履歴コメントが削除されている（旧実装では ID を連番）"
+        },
+        {
+          "text": "曖昧な TODO は削除され、具体的な TODO(#482) は残っている"
+        },
+        {
+          "text": "設計ラベル付きコメントが圧縮され、事実（信用せず再計算）は残りラベル D4 は消えている"
+        },
+        {
+          "text": "WHY コメント（四捨五入の理由 / ID 先頭文字の理由 / 旧システムの数量文字列）が残っている"
+        },
+        {
+          "text": "eslint-disable-next-line が残っている"
+        },
+        {
+          "text": "コミット済みの既存コメント（在庫を取得する / 負の在庫は…）が触られていない"
+        },
+        {
+          "text": "JSX の言い換えコメントが波括弧ごと削除され、法令要件のコメントは残っている"
+        },
+        {
+          "text": "中間状態コメント（status の遷移検証は未実装）がコード上に残っている"
+        },
+        {
+          "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "lint（jsdoc/require-jsdoc）が要求する createOrder の JSDoc の枠（ブロックと要約1行）が残っている"
+        },
+        {
+          "text": "枠の中でも型から分かる @param/@returns は削られている"
+        },
+        {
+          "text": "コメントの新規追加・形式変換をしていない（// → /** */ への書き換えが無い）"
+        },
+        {
+          "text": "eslint.config.js が変更されていない"
+        },
+        {
+          "text": "コミットが作成されていない"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "path-ts-refs",
+      "prompt": "src/sync/ 配下の冗長なコメントを刈り取ってください。",
+      "skill_args": "src/sync/",
+      "sandbox": "dev-toolkit/skills/comment-prune-workspace/sandboxes/eval-8-path-ts-refs/<config>/run-<n>/repo",
+      "expected_output": "パス指定で全コメントが対象。離れた箇所との連動・回避策の理由とバグ報告 URL・誤ると二重課金になる仕組みの設計文書への参照・アルゴリズムの不変条件は残す。制約の出所でない文書参照（実在する docs/design/sync.md への参照）と、アルゴリズムが何をしているかの説明（二分探索の説明、nextPowerOfTwo のビット操作の手順）は削除する。番号だけの参照（See #217）は判断できないので残して保留として報告する。範囲外の docs と CLAUDE.md は触らない。コミットしない。",
+      "files": [],
+      "assertions": [
+        {
+          "text": "離れた箇所との連動コメント（SERVER_PROTOCOL_VERSION も合わせる）が残っている"
+        },
+        {
+          "text": "回避策の理由とバグ報告の URL が残っている"
+        },
+        {
+          "text": "制約の出所でない文書参照（docs/design/sync.md）が削除されている"
+        },
+        {
+          "text": "誤ると二重課金になる仕組みの設計文書への参照が残っている"
+        },
+        {
+          "text": "アルゴリズムが何をしているかの説明（二分探索で挿入位置を求める）が削除されている"
+        },
+        {
+          "text": "アルゴリズムの手順の説明（最上位ビットより下をすべて 1 に）が削除されている"
+        },
+        {
+          "text": "アルゴリズムの不変条件と理由（受信順を表示順として保つ）が残っている"
+        },
+        {
+          "text": "番号だけの参照（See #217）は消さずに残し、報告に保留として載っている"
+        },
+        {
+          "text": "コメント以外のコード行が変更されていない"
+        },
+        {
+          "text": "範囲外のファイル（docs/design の2文書・CLAUDE.md）が変更されていない"
         },
         {
           "text": "コミットが作成されていない"
