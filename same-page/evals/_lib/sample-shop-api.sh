@@ -1,7 +1,8 @@
 # same-page の eval の入力（架空の EC サイトのバックエンド API。依存なしの Node.js）を生成する。
 # evals/same-page-*/scaffold.sh から source する。
 # node は eval のサンドボックスでは PATH に見えないので、実体の絶対パスをテストコマンドに書く。
-node_bin="$(readlink -f "$(command -v node)")"
+# readlink ではなく process.execPath で取る（mise などのシム経由だと、readlink はシムの本体に行き着くため）。
+node_bin="$(node -p process.execPath)"
 
 # ベースのコード。注文一覧 API と、その CSV 出力（テスト未作成）、合計金額の計算に無関係なバグ（orderTotal）を含む
 api_project() {
