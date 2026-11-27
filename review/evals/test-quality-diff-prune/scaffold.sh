@@ -30,7 +30,7 @@ export function subtotal(items: Item[]): number {
 }
 EOF
 # サンドボックスの HOME からは nix の node が PATH に見えないので、test スクリプトを絶対パスにする
-node_bin="$(readlink -f "$(command -v node)")"
+node_bin="$(node -p process.execPath)"
 sed -i "s#\"node --test\"#\"$node_bin --test\"#" package.json
 git add -A && g commit -qm "カートの小計を追加"
 git checkout -q -b feature/points

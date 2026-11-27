@@ -4,7 +4,7 @@
 # 未追跡の計画ファイルを「未コミットの変更」として止まらないかも見る。
 set -eu
 bash "$(dirname "$0")/../_lib/note-export-design.sh"
-node_bin="$(readlink -f "$(command -v node)")"
+node_bin="$(node -p process.execPath)"
 
 mkdir -p src/export
 cat > src/export/notes-csv.js <<'JS'

@@ -5,7 +5,7 @@
 set -eu
 lib="$(dirname "$0")"
 bash "$lib/facility-app.sh"
-node_bin="$(readlink -f "$(command -v node)")"
+node_bin="$(node -p process.execPath)"
 
 mkdir -p docs/plans
 cat > docs/plans/note-count-badge.md <<MD

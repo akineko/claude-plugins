@@ -10,7 +10,7 @@
 set -eu
 lib="$(dirname "$0")"
 bash "$lib/facility-app.sh"
-node_bin="$(readlink -f "$(command -v node)")"
+node_bin="$(node -p process.execPath)"
 
 # 片付けの段で消す予定の、旧い書き出し関数（実機の確認が済むまで残す）
 cat >> src/domain/note.js <<'JS'

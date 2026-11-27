@@ -11,7 +11,7 @@
 # - ファイル保存は src/storage/blob.js、インフラ定義は infra/*.tf（アップロードを含む機能でインフラも調べるか）
 set -eu
 
-node_bin="$(readlink -f "$(command -v node)")"
+node_bin="$(node -p process.execPath)"
 
 mkdir -p src/domain src/http src/storage web/components test infra
 

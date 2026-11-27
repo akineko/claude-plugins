@@ -655,5 +655,5 @@ git checkout -qb feature/session-ended
 cp -r "$root/change/." .
 git add -A
 git -c user.name=eval -c user.email=eval@example.com commit -qm "失効したセッションを 401 で拒否し、セッション終了の 401 でだけサインアウトする"
-# eval のサンドボックスでは PATH の node が見えず /home も読めないことがある。リンクを解決した実体へのリンクを置く（未追跡のまま）
-ln -s "$(readlink -f "$(command -v node)")" .node
+# eval のサンドボックスでは PATH の node が見えず /home も読めないことがある。node の実体（mise などのシムではなく process.execPath）へのリンクを置く（未追跡のまま）
+ln -s "$(node -p process.execPath)" .node
