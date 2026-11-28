@@ -3,9 +3,12 @@
 # 1. 常時: 開発依頼で same-page スキルを起動する旨のリマインダー（スキル一覧の
 #    照合に依存しない起動経路。プロセス系スキルは description だけでは不発になりやすい）
 # 2. 合意があれば: 作業中（status: active）の作業合意の一覧と復元指示
+# SAME_PAGE_SESSION_HOOK=off なら 1・2 とも注入しない。
 # 出力は hookSpecificOutput.additionalContext の JSON 形式。
 set -u
 shopt -s nullglob
+
+[ "${SAME_PAGE_SESSION_HOOK:-}" = off ] && exit 0
 
 msg="[same-page] 開発作業の依頼を受けたら、コードを書き始める前に same-page スキルを起動して作業合意から始める。設計書に基づく実装も対象（合意文書は設計書を再掲せず、決定・提案・現在地の記録だけを持つ）。"
 

@@ -58,6 +58,24 @@ flowchart LR
 
 合意の文書は作業が終われば片付ける前提の作業文書なので、記録した提案も一緒に消える。`/same-page:harvest` は合意の文書から提案（改善点・合意外の課題）を番号付きで一覧にし、選んだものを合意の文書なしで読める形で `docs/plans/draft.md` に追記する。記録した項目には合意の文書側に `（記録済み: <記録先>, <日付>）` の印が付き、次回の一覧から外れる。
 
+### セッション開始時の注入を止める
+
+プラグインを有効にしたまま、SessionStart フックの注入（same-page を起動するリマインダーと、作業中の合意の一覧）を止められる。Claude Code の設定ファイルの `env` に次を書く。
+
+```json
+{ "env": { "SAME_PAGE_SESSION_HOOK": "off" } }
+```
+
+| 書く場所 | 効く範囲 |
+|---|---|
+| `~/.claude/settings.json` | すべてのリポジトリ（自分だけ） |
+| `<リポジトリ>/.claude/settings.local.json` | そのリポジトリ（自分だけ。git に入らない） |
+| `<リポジトリ>/.claude/settings.json` | そのリポジトリ（コミットすればチーム全員） |
+
+同じ変数が複数のファイルにあれば、`settings.local.json` → リポジトリの `settings.json` → `~/.claude/settings.json` の順に優先される。`off` 以外の値は有効として扱うので、`~/.claude/settings.json` で `off` にし、使うリポジトリの `settings.local.json` だけ `"on"` にすることもできる。
+
+止めたリポジトリでは、開発を頼んでも same-page は自動で起動しないので `/same-page` で起動する。作業中の合意も通知されないので、再開するときは `/same-page docs/agreements/<ファイル名>` のように合意のファイルを指定する。
+
 ## 構成
 
 | 種別 | 名前 | 役割 |
