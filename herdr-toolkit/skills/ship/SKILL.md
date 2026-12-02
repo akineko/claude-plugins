@@ -1,9 +1,9 @@
 ---
 name: ship
-description: 確定済みの設計書（形式は問わない）を渡すと、ワークツリー作成から実装・実機確認・独立レビュー・レビュー対応・仕上げ・PR 作成・差異報告までを、herdr のペインで起動した別の Claude Code / Codex に担わせて無人で完走するスキル。設計の作成は spec-toolkit、個別のレビュー・修正は review の各スキルが担当。
+description: 確定済みの設計書（形式は問わない）を渡すと、ワークツリー作成（ワークツリー上で呼べばそのワークツリーを使う）から実装・実機確認・独立レビュー・レビュー対応・仕上げ・PR 作成・差異報告までを、herdr のペインで起動した別の Claude Code / Codex に担わせて無人で完走するスキル。設計の作成は spec-toolkit、個別のレビュー・修正は review の各スキル、ワークツリーの作成だけなら worktree-start が担当。
 argument-hint: "<設計書のパス> [--branch <名前>] [--base <ref>（既定: 既定ブランチ）] [--skip <verify|security|comment-prune>,...] [--with <security|test-quality|adr|design-doc>,...] [--permission-mode <mode>（既定: auto）]"
 disable-model-invocation: true
-allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), Bash(git status:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git diff:*), Bash(git remote:*), Bash(git symbolic-ref:*), Bash(gh auth:*), Bash(jq:*), Bash(mkdir:*), Bash(test:*), Bash(which:*)
+allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), Bash(git status:*), Bash(git rev-parse:*), Bash(git reflog:*), Bash(git log:*), Bash(git diff:*), Bash(git remote:*), Bash(git symbolic-ref:*), Bash(gh auth:*), Bash(jq:*), Bash(mkdir:*), Bash(test:*), Bash(which:*)
 ---
 
 # ship
@@ -17,7 +17,8 @@ allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), B
 - `test "${HERDR_ENV:-}" = 1` が偽なら、herdr のペインで起動し直すよう案内して止まる。この会話自体も `auto` モードで動いていること（実行ディレクトリへの書き込みが確認なしで通る。他のモードならユーザーに伝える）。
 - 設計書のパスはリポジトリルート相対に正規化して以後に使う（ワーカーはワークツリー内で同じ相対パスを読む）。設計書の形式は問わない（フェーズ毎の完了条件が無ければ、implementation がワークツリーに計画ファイルを作って実装する）。
 - `herdr integration status` の claude / codex が outdated なら `herdr integration install claude` / `codex` を案内して止まる（状態検出が古いと待機が成立しない）。`git-wt` / `codex` / `gh` が無い場合も同様。
-- ベース（`--base`、既定は `origin/HEAD` の指すブランチ）の作業ツリーで追跡ファイルに未コミットの変更があれば止まる。`git wt` は変更済みファイルもコピーし、implementation の開始前確認で止まるため。未追跡の設計書はそのままでよい。
+- `git rev-parse --path-format=absolute --git-dir --git-common-dir` の 2 行が異なれば、ワークツリーから起動されている（worktree-start で作ったワークツリーで設計書を作った場合など。`--path-format=absolute` が無いとサブディレクトリでは片方が相対パスになる）。このときは今のワークツリーとブランチを使い、`--branch` が今のブランチと違えば止まる。ベースは `--base`、無ければ `git reflog show <branch> --format=%gs` の最終行（最も古い行）`branch: Created from <X>` の X（`origin/` 付きなら外したブランチ名）、X が `HEAD` か行が無ければ既定ブランチとし、どれに決めたかをこの段で伝える。`<repo>` は `git rev-parse --path-format=absolute --git-common-dir` の親ディレクトリ名（ワークツリーの最上位はリポジトリ名にならない）。
+- 実装するワークツリーの追跡ファイルに未コミットの変更が入る状態なら止まる。ベースから作るならベースの作業ツリー（`--base`、既定は `origin/HEAD` の指すブランチ。`git wt` は変更済みファイルもコピーする）、ワークツリーから起動したならそのワークツリーを見る。implementation の開始前確認で止まるため。未追跡の設計書はそのままでよい。
 - 問題はまとめて 1 回で伝える。
 - ブランチ名は `--branch` が無ければ、設計書の題名と既存ブランチの接頭辞（`git branch -r`）から決める。
 - 実行ディレクトリ `${XDG_STATE_HOME:-$HOME/.local/state}/herdr-toolkit/<repo>-<branch-slug>/` を作り、`00-plan.md` に設計書パス・ブランチ・ベース・有効ステージを書く。各ステージの完了はここに追記する。同じ設計書で再実行されたら、完了済みの次のステージから再開する。
@@ -27,6 +28,8 @@ allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), B
 1. `git wt <branch> <base> --nocd --hook true` の最終行がワークツリーのパス。`--hook true` は設定済みの `wt.hook`（タブを開くフック）を無効化する。
 2. `herdr worktree open --workspace "$HERDR_WORKSPACE_ID" --path <wt> --label "<repo>:<branch>" --no-focus`。`worktree_not_found` が返ったら `--workspace` の代わりに `--cwd <repo-root>` で開く（起動元ワークスペースがこのリポジトリのものでない場合。一次ワークスペースが増えることがあるので報告に書く）。応答の `root_pane.pane_id`・`tab.tab_id`・`workspace.workspace_id` を `00-plan.md` に記録する。
 3. `herdr tab rename <tab_id> impl`。
+
+ワークツリーから起動した場合は 1〜3 を行わず、`herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd <ワークツリーのパス> --label impl --no-focus` の root pane を実装ワーカーのペインにし、各 ID を `00-plan.md` に記録する。このワークスペースの root pane はこの会話自身のペインなので使わない。以後に作るタブ・ペイン（ステージ 5 のレビュー）にも `--cwd <ワークツリーのパス>` を付ける。ワークスペースがメインリポジトリのもの（`wt.hook` でタブとして開いた場合など）だと、省略時の cwd はメインの作業ツリーになるため。
 
 ## ワーカーの起動と指示（共通）
 
@@ -54,4 +57,4 @@ allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), B
 
 `report.md` を書き、チャットに要約し、`herdr notification show "ship 完了: <branch>" --sound done` を出す。中断時は `--sound request` で、どこで何に止まったかを書く。
 
-report.md の内容（出所を明記し、推測で補わない）: PR URL、実装計画（設計書の実装計画、または implementation が作った計画ファイル）のフェーズ数とコミットの対応、implementation の「計画の対象外」「契約に関する報告」「残課題」、実機確認の結果（手段なしも含む）、レビューの指摘数と review-response の方針別件数、修正で見送った項目、ADR 候補の有無（設計書の主要な意思決定に却下案付きの決定があれば「あり」）、ワークスペース名 `<repo>:<branch>`（新規タブ・ペインはワークツリーを cwd として開く）、main に残った設計書は役目を終えたので `/herdr-toolkit:workdocs` で片付けられること。
+report.md の内容（出所を明記し、推測で補わない）: PR URL、実装計画（設計書の実装計画、または implementation が作った計画ファイル）のフェーズ数とコミットの対応、implementation の「計画の対象外」「契約に関する報告」「残課題」、実機確認の結果（手段なしも含む）、レビューの指摘数と review-response の方針別件数、修正で見送った項目、ADR 候補の有無（設計書の主要な意思決定に却下案付きの決定があれば「あり」）、ワークスペース名 `<repo>:<branch>`（新規タブ・ペインはワークツリーを cwd として開く。ワークツリーから起動したなら、今のワークスペース名と impl・review のタブ）、設計書がベースの作業ツリーにあれば役目を終えたので `/herdr-toolkit:workdocs` で片付けられること。
