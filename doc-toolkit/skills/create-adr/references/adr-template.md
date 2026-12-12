@@ -7,7 +7,7 @@ MADR (Markdown Architectural Decision Records) を簡素化したテンプレー
 
 - Status: <Proposed | Accepted | Deprecated | Superseded by [link]>
 - Date: <YYYY-MM-DD>
-- Deciders: <意思決定に関わった人／省略可>
+- Deciders: <意思決定に関わった人。省略可>
 
 ## Context
 
@@ -45,7 +45,7 @@ MADR (Markdown Architectural Decision Records) を簡素化したテンプレー
 - `Deprecated`: かつて採用していたが現在は使っていない（代替もない）
 - `Superseded by <link>`: 別のADRに置き換えられた
 
-会話履歴からADRを起こすときは、ユーザーが明示的に「これで行く」と確定したかで判断する。判断がつかないなら Proposed で出してユーザーに確認する。
+既定値の決め方は SKILL.md の「守るべきこと」。
 
 ### Context
 
