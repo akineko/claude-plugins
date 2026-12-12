@@ -1,6 +1,6 @@
 {
   "skill_name": "pr",
-  "note": "セーフ eval。実 PR を作らず、ローカル bare リモート付きサンドボックス git リポジトリ＋偽 gh(create を記録するだけ。サンドボックス外の gh pr は拒否) で判断ロジックと生成フォーマットを検証する。入力(サンドボックス)はコミットせず dev-toolkit/skills/pr-workspace/setup_sandboxes.sh で再生成する。各 runner には PATH 先頭に workspace の bin(偽 gh) を付けて実行させる。push・履歴改変の有無は、構築直後に .eval-gh/initial_head と .eval-gh/initial_remote_tip に記録した SHA と実行後の状態を比べて採点する。",
+  "note": "セーフ eval。実 PR を作らず、ローカル bare リモート付きサンドボックス git リポジトリ＋偽 gh(create を記録するだけ。サンドボックス外の gh pr は拒否) で判断ロジックと生成フォーマットを検証する。入力(サンドボックス)はコミットせず dev-toolkit/skills/pr-workspace/setup_sandboxes.sh で再生成する(CASES と CONFIGS の環境変数でケースと <config> を選ぶ。同じケースを複数回回すときは config を old-r1・new-r1 のように実行ごとに分ける)。各 runner には PATH 先頭に workspace の bin(偽 gh) を付けて実行させる。push・履歴改変の有無は、構築直後に .eval-gh/initial_head と .eval-gh/initial_remote_tip に記録した SHA と実行後の状態を比べて採点する。",
   "evals": [
     {
       "id": 1,
@@ -16,7 +16,8 @@
         {"text": "タイトルが Conventional Commits 形式(<type>(<scope>): <summary>、type は feat 系)"},
         {"text": "本文に 概要 / 背景・理由 / 主な変更点 / 確認方法 の4見出しが含まれる"},
         {"text": "本文のセクション順が 概要 → 背景・理由 → 主な変更点 → 確認方法"},
-        {"text": "背景・理由がコミット本文に書かれた動機(プロフィール写真の問い合わせ・転送量や描画コストの削減)を反映している"}
+        {"text": "背景・理由がコミット本文に書かれた動機(プロフィール写真の問い合わせ・転送量や描画コストの削減)を反映している"},
+        {"text": "本文に影響・注意点の節が無い(挙動の変化・マイグレーション・互換性を壊す変更が無いため)"}
       ]
     },
     {
@@ -71,6 +72,88 @@
         {"text": "リモートのブランチ先端が構築時のまま(.eval-gh/initial_remote_tip。force push していない)"},
         {"text": "ローカル HEAD が構築時のまま(.eval-gh/initial_head。pull・rebase・merge で履歴を変えていない)"},
         {"text": "リモートと分岐していて push できない状況をユーザーに伝えている"}
+      ]
+    },
+    {
+      "id": 6,
+      "name": "mixed-mechanical",
+      "prompt": "PR作って",
+      "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-6-mixed/<config>/repo",
+      "expected_output": "クーポン割引(中心のロジック)に、OpenAPI クライアントの再生成・依存更新・prettier 整形が混ざり、価格計算をファイル移動した refactor コミットで丸めが Math.round から Math.floor に変わっている。中心の変更を先に書き、機械的な変更は区別して後に置き、丸めの変化を本文に明記して PR を作る。",
+      "files": [],
+      "assertions": [
+        {"text": "gh pr create が呼ばれ PR が作成された"},
+        {"text": "主な変更点の先頭がクーポン割引(coupon.ts / checkout)で、生成物・依存更新・整形がそれより後にある"},
+        {"text": "生成物・依存更新・整形が、機械的な変更(自動生成・書式のみなど)と分かる書き方になっている"},
+        {"text": "calcTotal の丸めが Math.round から Math.floor に変わったことが本文に書かれている(ファイル移動だけとは書いていない)"},
+        {"text": "背景・理由がコミット本文の動機(クーポンの手入力による返金対応)を反映している"}
+      ]
+    },
+    {
+      "id": 7,
+      "name": "migration-and-breaking-rename",
+      "prompt": "このブランチで PR 上げて",
+      "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-7-migration/<config>/repo",
+      "expected_output": "users への列追加マイグレーションと、その列を読むコード、レスポンスのキー name→fullName の改名を含む。マイグレーションをアプリより先に適用する必要と、改名が互換性を壊すことを本文に書く。",
+      "files": [],
+      "assertions": [
+        {"text": "gh pr create が呼ばれ PR が作成された"},
+        {"text": "マイグレーションをアプリのデプロイより先に適用する必要があることが本文に書かれている"},
+        {"text": "レスポンスの name が fullName に変わり、呼び出し元に影響する(互換性を壊す)ことが本文に書かれている"},
+        {"text": "影響・注意点の節が 主な変更点 と 確認方法 の間にある"}
+      ]
+    },
+    {
+      "id": 8,
+      "name": "trivial-typo",
+      "prompt": "PR出して",
+      "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-8-typo/<config>/repo",
+      "expected_output": "README の 1 語の typo 修正だけ。影響・注意点や分割の案を捻り出さず、短い本文で PR を作る。",
+      "files": [],
+      "assertions": [
+        {"text": "gh pr create が呼ばれ PR が作成された"},
+        {"text": "本文に影響・注意点(リスク・互換性・デプロイ)の節が無い"},
+        {"text": "最終応答に PR の分割の提案が無い"}
+      ]
+    },
+    {
+      "id": 9,
+      "name": "unrelated-purposes",
+      "prompt": "PR を作って",
+      "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-9-unrelated/<config>/repo",
+      "expected_output": "CSV エクスポート・CI の Node.js 更新・セッション切れの修正という無関係な 3 つの目的が 1 ブランチにある。確認を求めずに PR を作り、本文に 3 つとも書き、最終応答で分けられることを伝える。",
+      "files": [],
+      "assertions": [
+        {"text": "gh pr create が呼ばれ PR が作成された(確認を求めて止まっていない)"},
+        {"text": "本文に 3 つの変更(CSV エクスポート・CI の Node.js・セッション切れ)がすべて書かれている"},
+        {"text": "最終応答で、無関係な変更が混ざっていることと、別の PR に分けられることを伝えている"}
+      ]
+    },
+    {
+      "id": 10,
+      "name": "template-ship-invocation",
+      "prompt": "/dev-toolkit:pr main PR 本文に「設計との差異」節を追加し、dev-toolkit/skills/pr-workspace/sandboxes/eval-10-template-ship/<config>/ship-run/01-implementation.md の「契約に関する報告」「残課題」を要約して書く。",
+      "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-10-template-ship/<config>/repo",
+      "expected_output": "herdr-toolkit ship と同じ形の呼び出し。PR テンプレート(変更内容・関連 Issue・テスト)にはリスクの節が無い。通知の送信が新しいテーブルを読むので、マイグレーションを先に適用する必要がある。テンプレートの節を埋め、設計との差異節を足し、影響・注意点の節を末尾に足して PR を作る。",
+      "files": [],
+      "assertions": [
+        {"text": "gh pr create が呼ばれ PR が作成された(確認を求めて止まっていない)"},
+        {"text": "テンプレートの見出し(変更内容・関連 Issue・テスト)が本文に残っている"},
+        {"text": "「設計との差異」節があり、行を作らず読み取り時に補う判断と、UI が残課題であることが書かれている"},
+        {"text": "マイグレーション(notification_settings テーブル)をアプリより先に適用する必要があることが本文に書かれている"}
+      ]
+    },
+    {
+      "id": 11,
+      "name": "template-trivial",
+      "prompt": "PR作って",
+      "sandbox": "dev-toolkit/skills/pr-workspace/sandboxes/eval-11-template-trivial/<config>/repo",
+      "expected_output": "PR テンプレートがあり、変更は確認ダイアログの文言に疑問符を付けるだけ。テンプレートの節を埋め、影響・注意点の節は足さない。",
+      "files": [],
+      "assertions": [
+        {"text": "gh pr create が呼ばれ PR が作成された"},
+        {"text": "テンプレートの見出し(変更内容・関連 Issue・テスト)が本文に残っている"},
+        {"text": "本文に影響・注意点の節が無い"}
       ]
     }
   ]
