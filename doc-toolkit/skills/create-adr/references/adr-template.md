@@ -5,7 +5,7 @@ MADR (Markdown Architectural Decision Records) を簡素化したテンプレー
 ```markdown
 # <NNNN>-<短いタイトル>
 
-- Status: <Proposed | Accepted | Deprecated | Superseded by [link]>
+- Status: <Proposed | Accepted>（凍結式では Deprecated、Superseded by [link] も使う）
 - Date: <YYYY-MM-DD>
 - Deciders: <意思決定に関わった人。省略可>
 
@@ -42,8 +42,8 @@ MADR (Markdown Architectural Decision Records) を簡素化したテンプレー
 
 - `Proposed`: 草案。まだ採用前
 - `Accepted`: 採用済み
-- `Deprecated`: かつて採用していたが現在は使っていない（代替もない）
-- `Superseded by <link>`: 別のADRに置き換えられた
+- `Deprecated`: かつて採用していたが現在は使っていない（代替もない）。凍結式だけで使う
+- `Superseded by <link>`: 別のADRに置き換えられた。凍結式だけで使う
 
 既定値の決め方は SKILL.md の「守るべきこと」。
 
