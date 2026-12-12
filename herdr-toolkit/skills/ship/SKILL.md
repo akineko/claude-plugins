@@ -57,4 +57,4 @@ allowed-tools: Read, Write, Bash(herdr:*), Bash(git wt:*), Bash(git branch:*), B
 
 `report.md` を書き、チャットに要約し、`herdr notification show "ship 完了: <branch>" --sound done` を出す。中断時は `--sound request` で、どこで何に止まったかを書く。
 
-report.md の内容（出所を明記し、推測で補わない）: PR URL、実装計画（設計書の実装計画、または implementation が作った計画ファイル）のフェーズ数とコミットの対応、implementation の「計画の対象外」「契約に関する報告」「残課題」、実機確認の結果（手段なしも含む）、レビューの指摘数と review-response の方針別件数、修正で見送った項目、ADR 候補の有無（設計書の主要な意思決定に却下案付きの決定があれば「あり」）、ワークスペース名 `<repo>:<branch>`（新規タブ・ペインはワークツリーを cwd として開く。ワークツリーから起動したなら、今のワークスペース名と impl・review のタブ）、設計書がベースの作業ツリーにあれば役目を終えたので `/herdr-toolkit:workdocs` で片付けられること。
+report.md の内容（出所を明記し、推測で補わない）: PR URL、実装計画（設計書の実装計画、または implementation が作った計画ファイル）のフェーズ数とコミットの対応、implementation の「計画の対象外」「契約に関する報告」「残課題」、implementation の「ユーザーに依頼する確認」のうち実機確認でも行えなかったもの、実機確認の結果（手段なしも含む）、レビューの指摘数と review-response の方針別件数、修正で見送った項目、ADR 候補の有無（設計書の主要な意思決定に却下案付きの決定があれば「あり」）、ワークスペース名 `<repo>:<branch>`（新規タブ・ペインはワークツリーを cwd として開く。ワークツリーから起動したなら、今のワークスペース名と impl・review のタブ）、設計書がベースの作業ツリーにあれば役目を終えたので `/herdr-toolkit:workdocs` で片付けられること。
