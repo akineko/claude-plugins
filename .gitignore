@@ -3,10 +3,5 @@
 # 詳細は CLAUDE.md「スキルの動作確認（eval）成果物の扱い（Git 運用）」を参照。
 *-workspace/
 
-# 作業文書（作業計画・作業記録）。作業が終われば役目を終える個人の一時物で、
-# 一覧・閲覧・片付けは herdr-toolkit の workdocs スキルで行う。
-docs/plans/
-docs/agreements/
-
 # claude plugin eval の実行結果（出力先を作業用ディレクトリに向け忘れたときの保険）
 **/evals/results/
