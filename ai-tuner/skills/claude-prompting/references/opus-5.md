@@ -1,8 +1,8 @@
 # Prompting Claude Opus 5（公式ページの写し）
 
-出典: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5 （確認日: 2026-11-10）
+出典: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5 （確認日: 2026-12-22）
 
-読むタイミング: モデル固定（`model: opus` / `claude-opus-5`）の文書を扱うとき、または公式の文例の原文が必要なとき。両モデル対応の判定は `behaviors.md`。
+読むタイミング: Opus 固定の文書を扱っていて `opus-5-6.md` と `opus-5-5.md` に該当の項目が無いとき（どちらも前の版との差分として書かれ、このページが土台になる）、`claude-opus-5` 固定の文書を扱うとき、または公式の文例の原文が必要なとき。両モデル対応の判定は `behaviors.md`。
 
 文例は英語原文のまま載せる。日本語の文書に入れるときは意味を保って訳し、語気を強めない。
 
@@ -67,7 +67,7 @@ Deliver what was asked, at the scope intended. Make routine judgment calls yours
 Delegate to a subagent only for large tasks that are genuinely independent and parallelizable, such as a wide multi-file investigation. Do not delegate work you can finish yourself in a handful of tool calls, and do not use subagents to verify or double-check your own work. If one subagent can complete the task, use one rather than several, and keep spawn counts low.
 ```
 
-Claude Code / Agent SDK の決定論的な上限は `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`、`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`、SDK の `max_budget_usd`（Claude Code 2.1.217 以降）。Claude Code は `claude_code` システムプロンプトプリセット使用時のみ独自の委譲指示を足す。カスタムのシステムプロンプト（エージェント定義など）では上の文例を自分で入れる。
+Claude Code / Agent SDK の決定論的な上限は `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`、`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`、SDK の `max_budget_usd`（古いバージョンの Claude Code には無いので、更新してから使う）。Claude Code は `claude_code` システムプロンプトプリセット使用時のみ独自の委譲指示を足す。カスタムのシステムプロンプト（エージェント定義など）では上の文例を自分で入れる。
 
 ## 自己訂正
 
